@@ -176,18 +176,6 @@
     outline-offset: 0.25rem;
   }
 
-  @media (width >= 62rem) and (height >= 32rem) {
-    :root {
-      scroll-padding-top: 4rem;
-    }
-
-    .section-nav {
-      position: sticky;
-      top: 0;
-      z-index: 3;
-    }
-  }
-
   h2,
   h3 {
     font-size: clamp(1.5rem, 2.25vw, 1.875rem);
