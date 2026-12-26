@@ -1,5 +1,11 @@
 # @narumitw/diagram-viewer
 
+## 0.7.1
+
+### Patch Changes
+
+- [#35](https://github.com/narumiruna/diagram-viewer/pull/35) [`f4f6f50`](https://github.com/narumiruna/diagram-viewer/commit/f4f6f50abee14c6f1e31b556b913357710b99f4a) Thanks [@narumiruna](https://github.com/narumiruna)! - Update `getMermaidFlowchartTheme` styles for Mermaid 13 flowcharts. To keep node emphasis in the viewer, Overview, and downloads, embed the returned `config.themeCSS` in the SVG as shown in the README. Mermaid 13 no longer embeds it automatically.
+
 ## 0.7.0
 
 ### Minor Changes
