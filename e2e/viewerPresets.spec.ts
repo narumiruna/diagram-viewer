@@ -121,7 +121,7 @@ test("switching frames preserves SVG strokes that inherit host colors and variab
   await expectReady(viewer)
   const paths = viewer.locator(".ndv-stage svg > path")
   await expect(paths).toHaveCount(6)
-  for (const name of ["default", ...Object.keys(frameColors), "default"]) {
+  for (const name of ["default", ...Object.keys(frameColors), "studio", "default"]) {
     await clickHost(page, `Use ${name} frame`)
     expect(
       await paths.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).stroke)),
@@ -164,9 +164,14 @@ test("switching frames preserves the live graphic, camera and open Overview", as
     expect(await svg.evaluate((node, before) => node === before, original)).toBe(true)
     expect(await stage.evaluate((node) => node.style.transform)).toBe(transform)
   }
-  await clickHost(page, "Use default frame")
-  await expect(viewer).not.toHaveAttribute("data-ndv-theme")
+  await clickHost(page, "Use studio frame")
+  await expect(viewer).toHaveAttribute("data-ndv-theme", "studio")
   await expect(viewer).toHaveCSS("background-image", /radial-gradient/)
+  await expectProjection(viewer)
+  await clickHost(page, "Use default frame")
+  await expect(viewer).toHaveAttribute("data-ndv-theme", "minimal")
+  await expect(viewer).toHaveCSS("background-image", "none")
+  await expectProjection(viewer)
   expect(await stage.evaluate((node) => node.style.transform)).toBe(transform)
   await original.dispose()
 })

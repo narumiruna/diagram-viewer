@@ -12,6 +12,7 @@ function select(name: string) {
 
 const source = "flowchart LR\n  cache[Cache]"
 const original = '<svg viewBox="0 0 20 20"><text>Original</text></svg>'
+const minimal = '<svg viewBox="0 0 20 20"><text>Minimal</text></svg>'
 const reading = '<svg viewBox="0 0 20 20"><text>Reading</text></svg>'
 
 it("serializes initialize + render even when two different viewers request work", async () => {
@@ -29,9 +30,33 @@ it("serializes initialize + render even when two different viewers request work"
   expect(renderer.render.mock.calls[0]?.[0]).not.toBe(renderer.render.mock.calls[1]?.[0])
 })
 
+it("does not replace Studio when the initial render finishes late", async () => {
+  const slow = Promise.withResolvers<{ svg: string }>()
+  renderer.render.mockReturnValueOnce(slow.promise)
+  const { container } = render(<ThemeDemo source={source} original={original} touch={false} />)
+  await waitFor(() => expect(renderer.render).toHaveBeenCalledTimes(1))
+  select("Studio")
+  await act(async () => slow.resolve({ svg: minimal }))
+  expect(container.querySelector(".ndv-stage")).toHaveTextContent("Original")
+  expect(container.querySelector(".ndv-root")).toHaveAttribute("data-ndv-theme", "studio")
+})
+
+it("falls back to Studio if the default render fails and retries Modern minimal", async () => {
+  renderer.render.mockRejectedValueOnce(new Error("Failed")).mockResolvedValueOnce({ svg: minimal })
+  const { container } = render(<ThemeDemo source={source} original={original} touch={false} />)
+  expect(await screen.findByText(/Could not load the theme/)).toBeVisible()
+  const root = container.querySelector(".ndv-root")
+  expect(root).toHaveAttribute("data-ndv-theme", "studio")
+  expect(root).toHaveTextContent("Original")
+  select("Retry Flowchart")
+  await waitFor(() => expect(root).toHaveAttribute("data-ndv-theme", "minimal"))
+  expect(root).toHaveTextContent("Minimal")
+})
+
 it("retains the last complete theme through slow, superseded and failed requests, then retries", async () => {
   const slow = Promise.withResolvers<{ svg: string }>()
   renderer.render
+    .mockResolvedValueOnce({ svg: minimal })
     .mockResolvedValueOnce({ svg: reading })
     .mockReturnValueOnce(slow.promise)
     .mockRejectedValueOnce(new Error("Render failed"))
@@ -39,10 +64,11 @@ it("retains the last complete theme through slow, superseded and failed requests
   const { container } = render(<ThemeDemo source={source} original={original} touch={false} />)
   const root = container.querySelector(".ndv-root")
   const stage = container.querySelector(".ndv-stage")
+  await waitFor(() => expect(stage).toHaveTextContent("Minimal"))
   select("Soft reading")
   await waitFor(() => expect(root).toHaveAttribute("data-ndv-theme", "reading"))
   select("Modern minimal")
-  await waitFor(() => expect(renderer.render).toHaveBeenCalledTimes(2))
+  await waitFor(() => expect(renderer.render).toHaveBeenCalledTimes(3))
   select("Architectural drafting")
   select("Modern gallery")
   expect(root).toHaveAttribute("aria-busy", "true")
@@ -51,14 +77,14 @@ it("retains the last complete theme through slow, superseded and failed requests
   expect(await screen.findByText(/Could not load the theme/)).toBeVisible()
   expect(root).toHaveAttribute("data-ndv-theme", "reading")
   expect(stage).toHaveTextContent("Reading")
-  expect(renderer.render).toHaveBeenCalledTimes(3)
+  expect(renderer.render).toHaveBeenCalledTimes(4)
   select("Retry Flowchart")
   await waitFor(() => expect(root).toHaveAttribute("data-ndv-theme", "gallery"))
   expect(stage).toHaveTextContent("Gallery")
   expect(screen.queryByText(/Could not load the theme/)).toBeNull()
-  select("Original")
+  select("Studio")
   expect(stage).toHaveTextContent("Original")
-  expect(root).not.toHaveAttribute("data-ndv-theme")
+  expect(root).toHaveAttribute("data-ndv-theme", "studio")
 })
 
 it("drops queued work when a viewer unmounts", async () => {

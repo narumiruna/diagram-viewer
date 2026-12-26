@@ -31,15 +31,16 @@ function mockThumbnails() {
 }
 
 describe("viewer presets", () => {
-  it("switches and removes the frame theme without replacing the diagram or camera", () => {
+  it("switches and restores the default frame theme without replacing the diagram or camera", () => {
     const { container, rerender } = render(<DiagramViewer source="test" svg={svg} />)
     const root = container.querySelector(".ndv-root")
     const diagram = container.querySelector(".ndv-stage svg")
-    expect(root).not.toHaveAttribute("data-ndv-theme")
+    expect(root).toHaveAttribute("data-ndv-theme", "minimal")
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }))
-    for (const theme of ["minimal", "drafting", "gallery", "reading", undefined] as const) {
+    const themes = ["minimal", "drafting", "gallery", "reading", "studio", undefined] as const
+    for (const theme of themes) {
       rerender(<DiagramViewer source="test" svg={svg} theme={theme} />)
-      expect(root?.getAttribute("data-ndv-theme")).toBe(theme ?? null)
+      expect(root?.getAttribute("data-ndv-theme")).toBe(theme ?? "minimal")
       expect(container.querySelector(".ndv-stage svg")).toBe(diagram)
       expect(screen.getByLabelText("Current zoom")).toHaveTextContent("125%")
     }

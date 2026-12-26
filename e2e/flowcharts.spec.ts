@@ -5,12 +5,13 @@ test("concurrent themes preserve explicit styles, labels, shapes and private mar
 }) => {
   await page.goto("/flowcharts.html")
   const diagrams = page.locator("section > svg")
-  await expect(diagrams).toHaveCount(4)
+  await expect(diagrams).toHaveCount(5)
   for (const [theme, stroke] of Object.entries({
     minimal: "rgb(86, 102, 119)",
     drafting: "rgb(36, 91, 139)",
     gallery: "rgb(133, 81, 52)",
     reading: "rgb(70, 115, 94)",
+    studio: "rgb(72, 102, 133)",
   })) {
     const svg = page.locator(`#${theme} > svg`)
     await expect(svg.locator(".node")).toHaveCount(4)

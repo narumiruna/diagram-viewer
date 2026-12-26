@@ -98,7 +98,7 @@ console.log("Core imports without browser globals, React, or renderers")
     join(directory, "invalid-theme.ts"),
     `
 import type { DiagramViewerProps } from "@narumitw/diagram-viewer"
-// @ts-expect-error Only the four supported themes are valid.
+// @ts-expect-error An unknown theme is not valid.
 const unsupported: DiagramViewerProps["theme"] = "sepia"
 `,
   )
@@ -180,7 +180,7 @@ createRoot(document.getElementById("root")!).render(<>
   await page.goto(baseURL)
   const viewer = page.locator(".ndv-root").first()
   assert.match((await viewer.getAttribute("class")) ?? "", /\bndv-canvas\b.*\bndv-floating\b/)
-  assert.equal(await viewer.getAttribute("data-ndv-theme"), null)
+  assert.equal(await viewer.getAttribute("data-ndv-theme"), "minimal")
 
   const frame = page.locator('.ndv-root[data-ndv-theme="gallery"]')
   assert.equal(await frame.locator(".ndv-stage svg text").textContent(), "Trusted SVG")
@@ -201,6 +201,7 @@ createRoot(document.getElementById("root")!).render(<>
   assert.equal(await overview.getAttribute("aria-expanded"), "false")
   const classic = page.locator(".ndv-root").nth(3)
   assert.equal(await classic.getAttribute("class"), "ndv-root diagram-card")
+  assert.equal(await classic.getAttribute("data-ndv-theme"), "studio")
   assert.equal(await classic.getByRole("button", { name: "Overview" }).count(), 0)
   await viewer.getByRole("button", { name: "Zoom in" }).click()
   await page.waitForFunction(() => document.querySelector("output")?.textContent === "125%")

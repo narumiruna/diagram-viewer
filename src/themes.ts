@@ -1,4 +1,4 @@
-export type DiagramTheme = "minimal" | "drafting" | "gallery" | "reading"
+export type DiagramTheme = "minimal" | "drafting" | "gallery" | "reading" | "studio"
 
 const themes = {
   minimal: {
@@ -65,12 +65,28 @@ const themes = {
     radius: 30,
     arrow: "M0 0Q5 3 9 5Q5 7 0 10",
   },
+  studio: {
+    background: "#ffffff",
+    node: "#f1f6fc",
+    border: "#486685",
+    text: "#172e47",
+    emphasis: "#d6eaff",
+    emphasisText: "#172e47",
+    emphasisBorder: "#486685",
+    line: "#486685",
+    font: "system-ui, sans-serif",
+    size: 22,
+    curve: "step" as const,
+    routing: "stepped" as const,
+    radius: 10,
+    arrow: "M1 0L9 5L1 10",
+  },
 }
 
 /** Render in the host with this config. Pair the resulting SVG with its PNG background. */
-export function getMermaidFlowchartTheme(theme: DiagramTheme) {
+export function getMermaidFlowchartTheme(theme: DiagramTheme = "minimal") {
   const t = themes[theme]
-  const open = theme === "minimal" || theme === "reading"
+  const open = theme === "minimal" || theme === "reading" || theme === "studio"
   return {
     background: t.background,
     config: {

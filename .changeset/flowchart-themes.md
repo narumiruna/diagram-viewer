@@ -2,4 +2,4 @@
 "@narumitw/diagram-viewer": minor
 ---
 
-Add opt-in `minimal`, `drafting`, `gallery`, and `reading` themes for `DiagramViewer` and `DiagramRoot`. Use `getMermaidFlowchartTheme` for matching host-rendered Mermaid flowcharts and PNG backgrounds. No Mermaid dependency is required.
+Make Modern minimal (`"minimal"`) the default theme for `DiagramViewer` and `DiagramRoot`. Set `theme="studio"` to keep the previous appearance, including the dotted canvas, or choose `"drafting"`, `"gallery"`, or `"reading"`. Use `getMermaidFlowchartTheme` for matching host-rendered Mermaid flowcharts and PNG backgrounds. No Mermaid dependency is required.

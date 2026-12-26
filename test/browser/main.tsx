@@ -19,7 +19,7 @@ import { classSource, classSvg, sequenceSource, sequenceSvg } from "./fixtures"
 const params = new URLSearchParams(location.search)
 const dark = params.get("theme") === "dark"
 const initialClass = params.get("kind") === "class"
-const frames = ["minimal", "drafting", "gallery", "reading"] as const
+const frames = ["minimal", "drafting", "gallery", "reading", "studio"] as const
 const initialFrame = frames.find((name) => name === params.get("frame"))
 
 // Only the public package stylesheet is loaded. Hosts can supply CSS variables
@@ -375,6 +375,7 @@ function App() {
                   source={source}
                   svg={svg}
                   toolbar="classic"
+                  theme="studio"
                   className="nested-viewer"
                 />
               )}

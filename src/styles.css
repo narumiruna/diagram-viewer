@@ -18,7 +18,7 @@
 }
 
 /* Keep theme defaults at class specificity so hosts can still override the palette. */
-.ndv-root:where([data-ndv-theme]) {
+.ndv-root:where([data-ndv-theme]:not([data-ndv-theme="studio"])) {
   --_ndv-target: max(44px, 2.75rem);
   --_ndv-paper: var(--ndv-background);
   --_ndv-ink: var(--ndv-foreground);
@@ -31,7 +31,7 @@
 /* Keep public variables (including host aliases) intact on the root and live graphic.
    Substitute frame colors only where the host kept the stylesheet defaults. */
 @supports (color: if(style(--test: red): red; else: blue)) {
-  .ndv-root:where([data-ndv-theme]) {
+  .ndv-root:where([data-ndv-theme]:not([data-ndv-theme="studio"])) {
     --_ndv-paper: if(
       style(--ndv-background: var(--_ndv-default-background)): var(--_ndv-surface);
       else: var(--ndv-background);
@@ -363,7 +363,7 @@
   flex: none;
 }
 
-.ndv-viewer-alt.ndv-canvas:where(:not([data-ndv-theme])) {
+.ndv-viewer-alt.ndv-canvas:where([data-ndv-theme="studio"]) {
   background-image: radial-gradient(
     circle,
     color-mix(in srgb, var(--ndv-foreground) 18%, transparent) 1px,
@@ -515,7 +515,7 @@
 
 @container ndv-viewer (inline-size >= 38rem) {
   .ndv-viewer-alt.ndv-floating > .ndv-canvas-controls {
-    /* The in-flow lane shares the dotted ground without covering the diagram. */
+    /* The in-flow lane shares the canvas without covering the diagram. */
     border: 0;
     padding: 0.5rem 0.75rem 0.75rem;
     background: transparent;
@@ -559,7 +559,7 @@
   }
 }
 
-@scope (.ndv-root[data-ndv-theme]) to (.ndv-root, .ndv-stage) {
+@scope (.ndv-root[data-ndv-theme]:not([data-ndv-theme="studio"])) to (.ndv-root, .ndv-stage) {
   :scope
     :is(
       .ndv-toolbar,
@@ -678,7 +678,16 @@
     font-weight: 600;
   }
 
-  :scope[data-ndv-theme="minimal"] .ndv-canvas-controls .ndv-camera {
+  :scope.ndv-canvas:where([data-ndv-theme="minimal"])
+    > :is(.ndv-grouped-toolbar, .ndv-canvas-controls) {
+    padding-inline: clamp(0.625rem, 3cqi, 1.375rem);
+  }
+
+  :scope:where([data-ndv-theme="minimal"]):not(.ndv-floating) > .ndv-canvas-controls {
+    border-block-start: 1px solid var(--ndv-border);
+  }
+
+  :scope:where([data-ndv-theme="minimal"]).ndv-floating .ndv-canvas-controls .ndv-camera {
     border: 1px solid var(--ndv-border);
     border-radius: var(--ndv-radius, 1.75rem);
     padding: 4px 7px;
