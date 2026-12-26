@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Concurrent Mermaid flowcharts</title>
+  </head>
+  <body>
+    <script type="module">
+      import { renderFlowchart } from "../../site/flowchart"
+
+      const source = `flowchart LR
+        start([Start]) --> gate{Check order}
+        gate -->|Yes| proceed[A much longer shipping destination label]
+        gate -->|No| change[Return]
+        classDef custom fill:#fff533,stroke:#ee8888,color:#234567
+        class change custom
+        style proceed fill:#faf3ee,stroke:#ff0000
+        linkStyle 0 stroke:#772299,stroke-width:3px`
+      const signal = new AbortController().signal
+      for (const theme of ["minimal", "drafting", "gallery", "reading"]) {
+        renderFlowchart(source, theme, signal).then(({svg}) => {
+          const container = document.createElement("section")
+          container.id = theme
+          container.append(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement)
+          document.body.append(container)
+        })
+      }
+    </script>
+  </body>
+</html>

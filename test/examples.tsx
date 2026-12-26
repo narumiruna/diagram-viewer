@@ -4,10 +4,12 @@ import {
   DiagramRoot,
   DiagramSource,
   DiagramStatus,
+  type DiagramTheme,
   DiagramToolbar,
   DiagramViewer,
   DiagramViewport,
   DiagramZoom,
+  getMermaidFlowchartTheme,
   useDiagramAction,
 } from "@narumitw/diagram-viewer"
 import { createDiagramView } from "@narumitw/diagram-viewer/core"
@@ -19,6 +21,23 @@ const svg =
 
 export function DefaultExample() {
   return <DiagramViewer source="graph TD; A-->B" svg={svg} graphicName="Example diagram" />
+}
+
+export function FrameThemeExample() {
+  return <DiagramViewer theme="gallery" source="graph TD; A-->B" svg={svg} />
+}
+
+type FlowchartConfig = ReturnType<typeof getMermaidFlowchartTheme>["config"]
+
+// Call outside React. Only replace the previous viewer after the host succeeds.
+export async function prepareFlowchart(
+  theme: DiagramTheme,
+  renderTrustedSvg: (config: FlowchartConfig, source: string) => Promise<string>,
+) {
+  const source = "flowchart LR\n  cache[Cache]"
+  const { config, background } = getMermaidFlowchartTheme(theme)
+  const svg = await renderTrustedSvg(config, `${source}\n  class cache ndv-emphasis`)
+  return <DiagramViewer source={source} theme={theme} svg={svg} background={background} />
 }
 
 export function ClassicExample() {

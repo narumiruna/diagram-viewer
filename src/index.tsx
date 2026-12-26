@@ -23,6 +23,7 @@ import {
   initialDiagramState,
 } from "./core/index.js"
 import { useOverviewThumbnail, ViewerOverview } from "./overview.js"
+import type { DiagramTheme } from "./themes.js"
 
 export type {
   DiagramAction,
@@ -31,6 +32,7 @@ export type {
   DiagramRegion,
   DiagramState,
 } from "./core/index.js"
+export { type DiagramTheme, getMermaidFlowchartTheme } from "./themes.js"
 
 type ViewerController = ReturnType<typeof createDiagramControllerWithGeometry>
 
@@ -57,6 +59,8 @@ function useDiagramContext() {
 
 export interface DiagramRootProps extends DiagramOptions {
   children: ReactNode
+  /** Styles the frame only. The host owns the diagram and its colors. */
+  theme?: DiagramTheme
   className?: string
   style?: CSSProperties
   graphicName?: string
@@ -69,6 +73,7 @@ export interface DiagramRootProps extends DiagramOptions {
 
 export function DiagramRoot({
   children,
+  theme,
   className,
   style,
   graphicName = "diagram",
@@ -130,6 +135,7 @@ export function DiagramRoot({
         ref={root}
         className={`ndv-root diagram-card${state.fallback ? " diagram-expanded" : ""}${className ? ` ${className}` : ""}`}
         style={style}
+        data-ndv-theme={theme}
         aria-busy={options.ready === false || options.refreshing === true}
         role={state.fallback ? "dialog" : undefined}
         aria-modal={state.fallback ? true : undefined}

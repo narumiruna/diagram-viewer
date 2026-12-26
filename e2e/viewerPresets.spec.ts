@@ -23,6 +23,17 @@ async function box(locator: Locator) {
   return bounds
 }
 
+async function expectButtonTargets(viewer: Locator) {
+  const card = await box(viewer)
+  for (const name of [...cameraActions, ...fileActions, "Overview"]) {
+    const target = await box(action(viewer, name))
+    expect(target.width).toBeGreaterThanOrEqual(44)
+    expect(target.height).toBeGreaterThanOrEqual(44)
+    expect(target.x).toBeGreaterThanOrEqual(card.x)
+    expect(target.x + target.width).toBeLessThanOrEqual(card.x + card.width)
+  }
+}
+
 async function names(scope: Locator) {
   return scope
     .locator("button")
@@ -95,6 +106,260 @@ async function expectProjection(viewer: Locator) {
   await expect.poll(async () => (await projection(viewer)).error).toBeLessThan(1)
   return projection(viewer)
 }
+
+const frameColors = {
+  minimal: "rgb(255, 255, 255)",
+  drafting: "rgb(252, 253, 255)",
+  gallery: "rgb(252, 250, 245)",
+  reading: "rgb(246, 249, 244)",
+}
+
+test("switching frames preserves SVG strokes that inherit host colors and variables", async ({
+  page,
+}) => {
+  const viewer = await openPreset(page, "&frame=default&hostInk")
+  await expectReady(viewer)
+  const paths = viewer.locator(".ndv-stage svg > path")
+  await expect(paths).toHaveCount(6)
+  for (const name of ["default", ...Object.keys(frameColors), "default"]) {
+    await clickHost(page, `Use ${name} frame`)
+    expect(
+      await paths.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).stroke)),
+    ).toEqual([
+      "rgb(176, 0, 32)",
+      "rgb(32, 33, 36)",
+      "rgb(255, 255, 255)",
+      "rgb(213, 215, 218)",
+      "rgb(238, 240, 243)",
+      "rgb(32, 33, 36)",
+    ])
+  }
+})
+
+test("switching frames preserves the live graphic, camera and open Overview", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  const viewer = await openPreset(page, "&frame=default")
+  const viewport = viewer.locator(".ndv-viewport")
+  const stage = viewer.locator(".ndv-stage")
+  const svg = stage.locator("svg")
+  await expectReady(viewer)
+  const original = await svg.elementHandle()
+  await action(viewer, "Overview").click()
+  await action(viewer, "Zoom in").click()
+  await viewport.press("ArrowRight")
+  await expectProjection(viewer)
+  const transform = await stage.evaluate((node) => node.style.transform)
+  for (const [name, background] of Object.entries(frameColors)) {
+    await clickHost(page, `Use ${name} frame`)
+    await expect(viewer).toHaveAttribute("data-ndv-theme", name)
+    await expect(viewer).toHaveCSS("background-color", background)
+    await expect(viewer).toHaveCSS("background-image", "none")
+    await expect(viewport).toHaveCSS(
+      "background-image",
+      name === "drafting" ? /linear-gradient/ : "none",
+    )
+    await expect(viewer.locator(".ndv-overview-image")).toHaveCSS("background-color", background)
+    await expectProjection(viewer)
+    await expect(svg.locator("rect").first()).toHaveCSS("fill", "rgb(234, 242, 255)")
+    expect(await svg.evaluate((node, before) => node === before, original)).toBe(true)
+    expect(await stage.evaluate((node) => node.style.transform)).toBe(transform)
+  }
+  await clickHost(page, "Use default frame")
+  await expect(viewer).not.toHaveAttribute("data-ndv-theme")
+  await expect(viewer).toHaveCSS("background-image", /radial-gradient/)
+  expect(await stage.evaluate((node) => node.style.transform)).toBe(transform)
+  await original.dispose()
+})
+
+for (const [display, controls] of [
+  ["icon", "floating"],
+  ["icon-and-text", "docked"],
+]) {
+  test(`themed ${display} controls wrap within the viewer and keep 44px targets`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 1100 })
+    const viewer = await openPreset(page, `&frame=minimal&controls=${controls}&display=${display}`)
+    const lane = viewer.locator(".ndv-canvas-controls")
+    const fit = action(viewer, "Fit to screen")
+    const overview = action(viewer, "Overview")
+    await expectReady(viewer)
+    await expect(lane).toHaveCSS("pointer-events", controls === "floating" ? "none" : "auto")
+    if (controls === "floating") {
+      const tip = viewer.getByRole("tooltip", { name: "Fit to screen" })
+      const { x, y, width, height } = await box(fit)
+      const right = x + width - 7
+      await page.mouse.move(right, y + height / 2)
+      await expect(tip).toBeVisible()
+      // Crossing the circular button's corner must not leave its hover target.
+      await page.mouse.move(right, y + 2)
+      await page.mouse.move(right, y - 8)
+      await expect(tip).toBeVisible()
+
+      await clickHost(page, "Use reading frame")
+      const source = await box(action(viewer, "Show source"))
+      const sourceTip = viewer.getByRole("tooltip", { name: "Show source" })
+      await page.mouse.move(source.x + 2, source.y + source.height / 2)
+      await expect(sourceTip).toBeVisible()
+      await page.mouse.move(source.x + 2, source.y + source.height + 2)
+      await page.mouse.move(source.x + 2, source.y + source.height + 12)
+      await expect(sourceTip).toBeVisible()
+    }
+    await clickHost(page, "Narrow viewer")
+    await expect(lane).toHaveCSS("pointer-events", "auto")
+    await expect(overview).toHaveText(display === "icon" ? "" : "Overview")
+    await overview.click()
+    await expectProjection(viewer)
+    await overview.click()
+    await page.mouse.move(0, 0)
+    await page.setViewportSize({ width: 320, height: 1100 })
+    for (const name of Object.keys(frameColors)) {
+      await clickHost(page, `Use ${name} frame`)
+      await expect(viewer).toHaveAttribute("data-ndv-theme", name)
+      await expectButtonTargets(viewer)
+      const first = await box(action(viewer, "Zoom out"))
+      expect((await box(overview)).y).toBeGreaterThan(first.y)
+      const viewport = await box(viewer.locator(".ndv-viewport"))
+      expect((await box(lane)).y).toBeGreaterThanOrEqual(viewport.y + viewport.height)
+      await fit.focus()
+      await page.keyboard.press("Tab")
+      await expect(action(viewer, "Reset zoom")).toBeFocused()
+      await expect(action(viewer, "Reset zoom")).toHaveCSS("outline-style", "solid")
+      if (display === "icon") {
+        const reset = action(viewer, "Reset zoom")
+        const tooltip = viewer.getByRole("tooltip", { name: "Reset zoom" })
+        const tip = await box(tooltip)
+        const target = await box(reset)
+        expect(tip.y).toBeGreaterThanOrEqual(first.y + first.height)
+        expect(tip.y + tip.height).toBeCloseTo(target.y)
+        await reset.blur()
+        await reset.hover()
+        await page.mouse.move(tip.x + tip.width / 2, tip.y + tip.height / 2, { steps: 8 })
+        await expect(tooltip).toBeVisible()
+        await page.keyboard.press("Escape")
+        await expect(tooltip).toHaveCount(0)
+        await reset.focus()
+      }
+    }
+    await page.emulateMedia({ forcedColors: "active" })
+    await expect(fit).toHaveCSS("border-style", "solid")
+    await expect(action(viewer, "Reset zoom")).toHaveCSS("outline-style", "solid")
+  })
+}
+
+test("a wrapped composed viewport keeps currentColor separate from its frame", async ({ page }) => {
+  await page.goto("/?frame=drafting&wrapped")
+  const viewport = page.locator(".custom-viewer .viewport-wrapper .ndv-viewport")
+  const label = viewport.locator("svg text").first()
+  await label.evaluate((node) => node.setAttribute("fill", "currentColor"))
+  await expect(label).toHaveCSS("fill", "rgb(32, 33, 36)")
+  await expect(viewport).toHaveCSS("background-image", /linear-gradient/)
+})
+
+test("wrapped icon tooltips clear adjacent buttons across all themed toolbars", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  const viewer = await openPreset(page, "&toolbar=grouped&frame=minimal")
+  await expectReady(viewer)
+  for (const toolbar of ["grouped", "classic", "canvas"]) {
+    await clickHost(page, `Use ${toolbar} toolbar`)
+    for (const name of Object.keys(frameColors)) {
+      await page.mouse.move(0, 0)
+      await clickHost(page, `Use ${name} frame`)
+      await action(viewer, "Zoom out").hover()
+      const tip = await box(viewer.getByRole("tooltip", { name: "Zoom out" }))
+      const covered = await viewer.getByRole("button").evaluateAll(
+        (buttons, tip) =>
+          buttons
+            .filter((button) => {
+              const rect = button.getBoundingClientRect()
+              return (
+                rect.top < tip.y + tip.height &&
+                rect.bottom > tip.y &&
+                rect.left < tip.x + tip.width &&
+                rect.right > tip.x
+              )
+            })
+            .map((button) => button.getAttribute("aria-label")),
+        tip,
+      )
+      expect(covered, `${toolbar} / ${name}`).toEqual([])
+    }
+  }
+})
+
+test("bottom-row tooltips remain hoverable in narrow fullscreen without covering controls", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  const viewer = await openPreset(page, "&frame=drafting")
+  await expectReady(viewer)
+  await action(viewer, "Fullscreen").click()
+  await expect(viewer).toHaveJSProperty("clientHeight", 720)
+  await action(viewer, "Exit fullscreen").blur()
+  const reset = action(viewer, "Reset zoom")
+  await reset.hover()
+  const tooltip = viewer.getByRole("tooltip", { name: "Reset zoom" })
+  const tip = await box(tooltip)
+  const first = await box(action(viewer, "Zoom out"))
+  expect(tip.y).toBeGreaterThanOrEqual(first.y + first.height)
+  expect(tip.y + tip.height).toBeLessThanOrEqual((await box(reset)).y)
+  await page.mouse.move(tip.x + tip.width / 2, tip.y + tip.height / 2, { steps: 10 })
+  await expect(tooltip).toBeVisible()
+})
+
+test("frame palettes respect host colors across presets and source/error states", async ({
+  page,
+}) => {
+  const viewer = await openPreset(page, "&frame=gallery&theme=dark&toolbar=classic&failed")
+  await expect(viewer.locator(".ndv-status")).toHaveCSS("color", "rgb(237, 242, 247)")
+  await action(viewer, "Retry sequence diagram").click()
+  await expectReady(viewer)
+  await page.mouse.move(0, 0)
+  for (const toolbar of ["classic", "grouped", "canvas"]) {
+    await clickHost(page, `Use ${toolbar} toolbar`)
+    const source = action(viewer, "Show source")
+    await expect(source).toHaveCSS("background-color", "rgb(51, 70, 93)")
+    await source.hover()
+    await expect(viewer.getByRole("tooltip", { name: "Show source" })).toHaveCSS(
+      "color",
+      "rgb(23, 33, 47)",
+    )
+    await source.click()
+    await expect(action(viewer, "Show sequence diagram")).toHaveCSS(
+      "border-top-color",
+      "rgb(157, 197, 255)",
+    )
+    await expect(action(viewer, "Zoom in")).toBeDisabled()
+    await expect(viewer.locator(".ndv-source")).toContainText("sequenceDiagram")
+    await action(viewer, "Show sequence diagram").click()
+    await page.mouse.move(0, 0)
+    await source.blur()
+  }
+  await openPreset(page, "&frame=gallery&theme=light&noOverview")
+  await expect(viewer).toHaveCSS("background-color", "rgb(255, 255, 255)")
+  await expect(action(viewer, "Overview")).toHaveCount(0)
+})
+
+test("themed custom controls and host-managed Vega keep their host styling", async ({ page }) => {
+  await page.goto("/?frame=drafting&liveOverview&nested")
+  const custom = page.locator(".custom-viewer")
+  await expect(custom).toHaveCSS("border-radius", "14px")
+  await expect(custom.locator(".app-fit")).toHaveCSS("background-color", "rgb(216, 244, 231)")
+  const nested = custom.locator(".nested-viewer")
+  await expect(nested.locator(".ndv-viewport")).toHaveCSS("background-image", "none")
+  await expect(action(nested, "Zoom in").locator("svg")).toHaveCSS("width", "16px")
+  const live = page.locator(".live-viewer")
+  await expectReady(live)
+  await expect(live.locator(".ndv-viewport")).toHaveCSS("background-image", /linear-gradient/)
+  await expect(action(live, "Overview")).toHaveCount(0)
+  const bars = live.locator(".ndv-host-stage .mark-rect.role-mark path")
+  await expect(bars.first()).toHaveCSS("fill", "rgb(40, 95, 170)")
+  const slider = live.getByRole("slider", { name: "Minimum amount" })
+  await slider.press("ArrowRight")
+  await expect(slider).toHaveValue("1")
+})
 
 test("classic keeps the original toolbar and ignores canvas placement", async ({ page }) => {
   const viewers = await openPreset(page, "&toolbar=classic&compare")
@@ -176,13 +441,8 @@ for (const toolbar of ["classic", "grouped", "canvas"]) {
       const button = action(viewer, name)
       await expect(button).toHaveText(name)
       await expect(button).toBeVisible()
-      const target = await box(button)
-      const card = await box(viewer)
-      expect(target.width).toBeGreaterThanOrEqual(44)
-      expect(target.height).toBeGreaterThanOrEqual(44)
-      expect(target.x).toBeGreaterThanOrEqual(card.x)
-      expect(target.x + target.width).toBeLessThanOrEqual(card.x + card.width)
     }
+    await expectButtonTargets(viewer)
     await expect(viewer.getByLabel("Current zoom")).toHaveText(/%$/)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(380)
   })

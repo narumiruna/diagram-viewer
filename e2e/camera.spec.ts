@@ -18,6 +18,16 @@ async function openCamera(page: Page, expanded = true) {
   }
 }
 
+test("a standalone core stage draws the focus frame without a viewer root", async ({ page }) => {
+  await page.goto("/camera.html?focus")
+  const stage = page.locator(".ndv-stage[data-ndv-focus-region]")
+  await expect(stage).toBeVisible()
+  await expect(page.locator(".ndv-root")).toHaveCount(0)
+  expect(await stage.evaluate((node) => getComputedStyle(node, "::after").borderTop)).toBe(
+    "2px solid rgb(20, 99, 214)",
+  )
+})
+
 async function cameraTransform(page: Page) {
   return page.locator("#stage").evaluate((element) => getComputedStyle(element).transform)
 }

@@ -59,6 +59,22 @@ function Host({
 }
 
 describe("composition", () => {
+  it("scopes each theme to its composed root, not its host-provided SVG", () => {
+    const { container } = render(
+      <>
+        <DiagramRoot source="one" svg={svg} theme="gallery">
+          <DiagramViewport />
+          <DiagramSource />
+        </DiagramRoot>
+        <DiagramViewer source="two" svg={svg} theme="reading" />
+      </>,
+    )
+    const roots = container.querySelectorAll(".ndv-root")
+    expect(roots[0]).toHaveAttribute("data-ndv-theme", "gallery")
+    expect(roots[1]).toHaveAttribute("data-ndv-theme", "reading")
+    expect(container.querySelector(".ndv-stage")?.innerHTML).toBe(svg)
+  })
+
   it("omits and reorders actions, replaces icons/styles, and binds app buttons", () => {
     const { container } = render(<Composed />)
     expect(
