@@ -107,7 +107,7 @@
   }
 
   .skip-link:not(:focus),
-  #compare {
+  #compare:not(:focus) {
     position: absolute;
     clip-path: inset(50%);
     width: 1px;
