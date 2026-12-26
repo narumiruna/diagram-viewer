@@ -600,6 +600,13 @@
     line-height: 1.42;
   }
 
+  /* Include the transparent corners when moving onto a rounded tooltip. */
+  :scope .ndv-tooltip::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
   :scope .ndv-control {
     min-inline-size: var(--_ndv-target);
     min-block-size: var(--_ndv-target);

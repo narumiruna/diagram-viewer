@@ -195,6 +195,15 @@ for (const [display, controls] of [
       await page.mouse.move(right, y + 2)
       await page.mouse.move(right, y - 8)
       await expect(tip).toBeVisible()
+
+      await clickHost(page, "Use reading frame")
+      const source = await box(action(viewer, "Show source"))
+      const sourceTip = viewer.getByRole("tooltip", { name: "Show source" })
+      await page.mouse.move(source.x + 2, source.y + source.height / 2)
+      await expect(sourceTip).toBeVisible()
+      await page.mouse.move(source.x + 2, source.y + source.height + 2)
+      await page.mouse.move(source.x + 2, source.y + source.height + 12)
+      await expect(sourceTip).toBeVisible()
     }
     await clickHost(page, "Narrow viewer")
     await expect(lane).toHaveCSS("pointer-events", "auto")
