@@ -44,19 +44,12 @@ Object.defineProperty(document, "execCommand", {
   value: vi.fn(() => true),
 })
 
-for (const method of [
-  "hasPointerCapture",
-  "setPointerCapture",
-  "releasePointerCapture",
-  "scrollIntoView",
-] as const) {
-  if (!(method in Element.prototype)) {
-    Object.defineProperty(Element.prototype, method, {
-      configurable: true,
-      value: method === "hasPointerCapture" ? () => false : () => undefined,
-    })
-  }
-}
+// jsdom rejects synthetic pointer IDs because dispatchEvent does not activate pointers.
+Element.prototype.setPointerCapture = () => {}
+Element.prototype.releasePointerCapture = () => {}
+
+Element.prototype.hasPointerCapture ??= () => false
+Element.prototype.scrollIntoView ??= () => {}
 
 Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
   configurable: true,
