@@ -185,6 +185,17 @@ for (const [display, controls] of [
     const overview = action(viewer, "Overview")
     await expectReady(viewer)
     await expect(lane).toHaveCSS("pointer-events", controls === "floating" ? "none" : "auto")
+    if (controls === "floating") {
+      const tip = viewer.getByRole("tooltip", { name: "Fit to screen" })
+      const { x, y, width, height } = await box(fit)
+      const right = x + width - 7
+      await page.mouse.move(right, y + height / 2)
+      await expect(tip).toBeVisible()
+      // Crossing the circular button's corner must not leave its hover target.
+      await page.mouse.move(right, y + 2)
+      await page.mouse.move(right, y - 8)
+      await expect(tip).toBeVisible()
+    }
     await clickHost(page, "Narrow viewer")
     await expect(lane).toHaveCSS("pointer-events", "auto")
     await expect(overview).toHaveText(display === "icon" ? "" : "Overview")

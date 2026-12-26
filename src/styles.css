@@ -801,6 +801,11 @@
   }
 
   @container ndv-viewer (inline-size >= 38rem) {
+    /* The square hover area connects rounded buttons to their tooltips. */
+    :scope.ndv-floating .ndv-camera .ndv-control-wrap {
+      pointer-events: auto;
+    }
+
     :scope:not([data-ndv-theme="gallery"]) .ndv-viewer-heading {
       display: flex;
       align-items: center;
