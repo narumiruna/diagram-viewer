@@ -199,7 +199,7 @@
   width: var(--ndv-region-width);
   height: var(--ndv-region-height);
   box-sizing: border-box;
-  border: 2px solid var(--ndv-focus, var(--_ndv-accent));
+  border: 2px solid var(--ndv-focus, var(--_ndv-accent, #1463d6));
   border-radius: 4px;
   pointer-events: none;
 }
@@ -530,7 +530,7 @@
 }
 
 @scope (.ndv-root[data-ndv-theme]) to (.ndv-root, .ndv-stage) {
-  :scope > .ndv-viewport {
+  :scope .ndv-viewport {
     color: var(--ndv-foreground, #202124);
   }
 
@@ -538,11 +538,11 @@
     font-family: Inter, "Helvetica Neue", Arial, sans-serif;
   }
 
-  :scope > :is(.ndv-viewport, .ndv-source):focus-visible {
+  :scope :is(.ndv-viewport, .ndv-source):focus-visible {
     outline-offset: -3px;
   }
 
-  :scope > .ndv-source {
+  :scope .ndv-source {
     padding: clamp(0.875rem, 3cqi, 1.75rem);
     line-height: 1.6;
   }
@@ -647,7 +647,7 @@
   }
 
   :scope[data-ndv-theme="drafting"] {
-    & > .ndv-viewport {
+    .ndv-viewport {
       --_ndv-grid: #c9d8e24d;
       --_ndv-major: #c1d3e052;
       background:
@@ -657,7 +657,7 @@
         linear-gradient(var(--_ndv-grid) 1px, transparent 1px) center / 24px 24px;
     }
 
-    & > .ndv-viewport::before {
+    .ndv-viewport::before {
       content: "";
       position: absolute;
       inset: 11px;
@@ -799,16 +799,27 @@
       max-inline-size: min(100%, 4 * var(--_ndv-target) + 6px);
       border-radius: var(--ndv-radius, var(--_ndv-radius));
       padding-inline: 0;
-      gap: 0;
+      /* Leave one tooltip line between rows, including at the fullscreen edge. */
+      gap: 1.5rem 0;
+    }
+
+    :scope.ndv-canvas[data-ndv-theme="drafting"]
+      .ndv-canvas-controls
+      .ndv-camera:not(:has(.ndv-labeled-button)) {
+      background: linear-gradient(var(--ndv-border) 0 0) center / 100% 1px no-repeat;
+
+      & > :not(:first-child) {
+        border-inline-start: 0;
+      }
     }
 
     :scope .ndv-camera output {
       min-inline-size: calc(var(--_ndv-target) + 10px);
     }
 
-    /* If there is no room below the second row, clear both rows. */
-    .ndv-camera .ndv-control-wrap:nth-child(n + 4) .ndv-tooltip[data-above] {
-      bottom: calc(100% + var(--_ndv-target));
+    :scope .ndv-camera .ndv-tooltip {
+      line-height: 1rem;
+      padding-block: 0.25rem;
     }
   }
 }

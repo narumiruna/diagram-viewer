@@ -258,7 +258,7 @@ function ControlButton({
     if (!tip || !wrapper || !view || !visible || !label) return
 
     const document = view.document
-    const camera = wrapper.closest(".ndv-camera")
+    const preferAbove = wrapper.closest(".ndv-camera") !== null
     const place = () => {
       const { left, top, bottom } = wrapper.getBoundingClientRect()
       const { width, height } = tip.getBoundingClientRect()
@@ -267,16 +267,7 @@ function ControlButton({
       const below = document.documentElement.clientHeight - bottom
       const x = Math.max(edge, Math.min(left, right - width))
       tip.style.left = `${x - left}px`
-      // Keep the pointer path to the tooltip clear of the other row of controls.
-      const first = camera?.firstElementChild
-      const wrapped =
-        first &&
-        camera.closest(".ndv-root")?.hasAttribute("data-ndv-theme") &&
-        top >= first.getBoundingClientRect().bottom
-      tip.toggleAttribute(
-        "data-above",
-        camera && !wrapped ? top >= height : below < height && top > below,
-      )
+      tip.toggleAttribute("data-above", preferAbove ? top >= height : below < height && top > below)
     }
     const dismiss = (event: KeyboardEvent) => {
       if (event.key === "Escape") setDismissed(true)

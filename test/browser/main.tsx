@@ -350,7 +350,13 @@ function App() {
                 </DiagramActionButton>
                 <DiagramActionButton action="fullscreen" />
               </DiagramToolbar>
-              <DiagramViewport />
+              {params.has("wrapped") ? (
+                <div className="viewport-wrapper">
+                  <DiagramViewport />
+                </div>
+              ) : (
+                <DiagramViewport />
+              )}
               <DiagramSource />
               <DiagramStatus />
               {params.has("nested") && (

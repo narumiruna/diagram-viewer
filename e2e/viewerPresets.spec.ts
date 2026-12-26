@@ -188,7 +188,8 @@ for (const [display, controls] of [
         const tooltip = viewer.getByRole("tooltip", { name: "Reset zoom" })
         const tip = await box(tooltip)
         const target = await box(reset)
-        expect(tip.y).toBeCloseTo(target.y + target.height)
+        expect(tip.y).toBeGreaterThanOrEqual(first.y + first.height)
+        expect(tip.y + tip.height).toBeCloseTo(target.y)
         await reset.blur()
         await reset.hover()
         await page.mouse.move(tip.x + tip.width / 2, tip.y + tip.height / 2, { steps: 8 })
@@ -203,6 +204,35 @@ for (const [display, controls] of [
     await expect(action(viewer, "Reset zoom")).toHaveCSS("outline-style", "solid")
   })
 }
+
+test("a wrapped composed viewport keeps currentColor separate from its frame", async ({ page }) => {
+  await page.goto("/?frame=drafting&wrapped")
+  const viewport = page.locator(".custom-viewer .viewport-wrapper .ndv-viewport")
+  const label = viewport.locator("svg text").first()
+  await label.evaluate((node) => node.setAttribute("fill", "currentColor"))
+  await expect(label).toHaveCSS("fill", "rgb(32, 33, 36)")
+  await expect(viewport).toHaveCSS("background-image", /linear-gradient/)
+})
+
+test("bottom-row tooltips remain hoverable in narrow fullscreen without covering controls", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  const viewer = await openPreset(page, "&frame=drafting")
+  await expectReady(viewer)
+  await action(viewer, "Fullscreen").click()
+  await expect(viewer).toHaveJSProperty("clientHeight", 720)
+  await action(viewer, "Exit fullscreen").blur()
+  const reset = action(viewer, "Reset zoom")
+  await reset.hover()
+  const tooltip = viewer.getByRole("tooltip", { name: "Reset zoom" })
+  const tip = await box(tooltip)
+  const first = await box(action(viewer, "Zoom out"))
+  expect(tip.y).toBeGreaterThanOrEqual(first.y + first.height)
+  expect(tip.y + tip.height).toBeLessThanOrEqual((await box(reset)).y)
+  await page.mouse.move(tip.x + tip.width / 2, tip.y + tip.height / 2, { steps: 10 })
+  await expect(tooltip).toBeVisible()
+})
 
 test("frame palettes respect host colors across presets and source/error states", async ({
   page,

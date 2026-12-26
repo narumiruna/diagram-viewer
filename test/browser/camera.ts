@@ -1,4 +1,5 @@
 import { createDiagramView } from "@narumitw/diagram-viewer/core"
+import "@narumitw/diagram-viewer/styles.css"
 
 const viewport = document.querySelector<HTMLElement>("#viewport")
 const stage = document.querySelector<HTMLElement>("#stage")
@@ -25,6 +26,11 @@ const camera = createDiagramView(viewport, stage, {
   isExpanded: () => viewport.hasAttribute("data-expanded"),
 })
 camera.reset()
+if (new URLSearchParams(location.search).has("focus")) {
+  viewport.style.position = "relative"
+  stage.classList.add("ndv-stage")
+  camera.setFocusRegion({ x: 0, y: 0, width: 400, height: 240 })
+}
 document.querySelector("#expand")?.addEventListener("click", () => {
   viewport.setAttribute("data-expanded", "")
   camera.refresh()
