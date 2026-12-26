@@ -209,6 +209,7 @@ const hostInk = `<svg viewBox="0 0 100 60">
   <path d="M5 30H95" style="stroke:var(--ndv-background)"/>
   <path d="M5 40H95" style="stroke:var(--ndv-border)"/>
   <path d="M5 50H95" style="stroke:var(--ndv-control)"/>
+  <path d="M5 55H95" style="stroke:var(--edge-ink)"/>
 </svg>`
 
 function PresetFixture() {
@@ -249,7 +250,9 @@ function PresetFixture() {
     renderError: failed ? "Could not render the diagram." : undefined,
     retryRender: () => setFailed(false),
     theme: frame,
-    style: params.has("hostInk") ? { color: "#b00020" } : hostStyle(frame),
+    style: params.has("hostInk")
+      ? ({ color: "#b00020", "--edge-ink": "var(--ndv-foreground)" } as CSSProperties)
+      : hostStyle(frame),
     className: "preset-viewer",
     graphicName: "document diagram",
     typeLabel: "sequence diagram",

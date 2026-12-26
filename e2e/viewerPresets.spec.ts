@@ -120,7 +120,7 @@ test("switching frames preserves SVG strokes that inherit host colors and variab
   const viewer = await openPreset(page, "&frame=default&hostInk")
   await expectReady(viewer)
   const paths = viewer.locator(".ndv-stage svg > path")
-  await expect(paths).toHaveCount(5)
+  await expect(paths).toHaveCount(6)
   for (const name of ["default", ...Object.keys(frameColors), "default"]) {
     await clickHost(page, `Use ${name} frame`)
     expect(
@@ -131,6 +131,7 @@ test("switching frames preserves SVG strokes that inherit host colors and variab
       "rgb(255, 255, 255)",
       "rgb(213, 215, 218)",
       "rgb(238, 240, 243)",
+      "rgb(32, 33, 36)",
     ])
   }
 })

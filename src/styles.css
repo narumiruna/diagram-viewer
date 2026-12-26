@@ -1,8 +1,12 @@
 .ndv-root {
-  --ndv-background: #fff;
-  --ndv-foreground: #202124;
-  --ndv-border: #d5d7da;
-  --ndv-control: #eef0f3;
+  --_ndv-default-background: #fff;
+  --_ndv-default-foreground: #202124;
+  --_ndv-default-border: #d5d7da;
+  --_ndv-default-control: #eef0f3;
+  --ndv-background: var(--_ndv-default-background);
+  --ndv-foreground: var(--_ndv-default-foreground);
+  --ndv-border: var(--_ndv-default-border);
+  --ndv-control: var(--_ndv-default-control);
   --_ndv-accent: var(--ndv-focus, #1463d6);
   box-sizing: border-box;
   margin-block: 1.5rem;
@@ -16,25 +20,41 @@
 /* Keep theme defaults at class specificity so hosts can still override the palette. */
 .ndv-root:where([data-ndv-theme]) {
   --_ndv-target: max(44px, 2.75rem);
-  /* Resolve host overrides once, with separate defaults for the frame and graphic. */
-  --ndv-background: initial;
-  --ndv-foreground: initial;
-  --ndv-border: initial;
-  --ndv-control: initial;
-  --_ndv-graphic-background: var(--ndv-background, #fff);
-  --_ndv-graphic-foreground: var(--ndv-foreground, #202124);
-  --_ndv-graphic-border: var(--ndv-border, #d5d7da);
-  --_ndv-graphic-control: var(--ndv-control, #eef0f3);
-  --_ndv-button: var(--ndv-control, transparent);
-  border: 1px solid var(--_ndv-line);
+  --_ndv-paper: var(--ndv-background);
+  --_ndv-ink: var(--ndv-foreground);
+  --_ndv-line: var(--ndv-border);
+  --_ndv-button: var(--ndv-control);
+  border-color: var(--_ndv-line);
   background: var(--_ndv-paper);
-  color: var(--_ndv-graphic-foreground);
+}
+
+/* Keep public variables (including host aliases) intact on the root and live graphic.
+   Substitute frame colors only where the host kept the stylesheet defaults. */
+@supports (color: if(style(--test: red): red; else: blue)) {
+  .ndv-root:where([data-ndv-theme]) {
+    --_ndv-paper: if(
+      style(--ndv-background: var(--_ndv-default-background)): var(--_ndv-surface);
+      else: var(--ndv-background);
+    );
+    --_ndv-ink: if(
+      style(--ndv-foreground: var(--_ndv-default-foreground)): var(--_ndv-text);
+      else: var(--ndv-foreground);
+    );
+    --_ndv-line: if(
+      style(--ndv-border: var(--_ndv-default-border)): var(--_ndv-rule);
+      else: var(--ndv-border);
+    );
+    --_ndv-button: if(
+      style(--ndv-control: var(--_ndv-default-control)): transparent;
+      else: var(--ndv-control);
+    );
+  }
 }
 
 .ndv-root:where([data-ndv-theme="minimal"]) {
-  --_ndv-paper: var(--ndv-background, #ffffff);
-  --_ndv-ink: var(--ndv-foreground, #222a32);
-  --_ndv-line: var(--ndv-border, #dfe3e7);
+  --_ndv-surface: #ffffff;
+  --_ndv-text: #222a32;
+  --_ndv-rule: #dfe3e7;
   --_ndv-accent: var(--ndv-focus, #245bbb);
   --_ndv-radius: 8px;
   border-radius: var(--ndv-radius, 16px);
@@ -42,27 +62,27 @@
 }
 
 .ndv-root:where([data-ndv-theme="drafting"]) {
-  --_ndv-paper: var(--ndv-background, #fcfdff);
-  --_ndv-ink: var(--ndv-foreground, #24425b);
-  --_ndv-line: var(--ndv-border, #adc0cf);
+  --_ndv-surface: #fcfdff;
+  --_ndv-text: #24425b;
+  --_ndv-rule: #adc0cf;
   --_ndv-accent: var(--ndv-focus, #075fba);
   --_ndv-radius: 0px;
   border-radius: var(--ndv-radius, 0px);
 }
 
 .ndv-root:where([data-ndv-theme="gallery"]) {
-  --_ndv-paper: var(--ndv-background, #fcfaf5);
-  --_ndv-ink: var(--ndv-foreground, #2c2926);
-  --_ndv-line: var(--ndv-border, #dcd7ce);
+  --_ndv-surface: #fcfaf5;
+  --_ndv-text: #2c2926;
+  --_ndv-rule: #dcd7ce;
   --_ndv-accent: var(--ndv-focus, #943d20);
   --_ndv-radius: 1px;
   border-radius: var(--ndv-radius, 2px);
 }
 
 .ndv-root:where([data-ndv-theme="reading"]) {
-  --_ndv-paper: var(--ndv-background, #f6f9f4);
-  --_ndv-ink: var(--ndv-foreground, #233731);
-  --_ndv-line: var(--ndv-border, #d4dfd9);
+  --_ndv-surface: #f6f9f4;
+  --_ndv-text: #233731;
+  --_ndv-rule: #d4dfd9;
   --_ndv-accent: var(--ndv-focus, #276448);
   --_ndv-radius: 12px;
   border-radius: var(--ndv-radius, 20px);
@@ -540,14 +560,6 @@
 }
 
 @scope (.ndv-root[data-ndv-theme]) to (.ndv-root, .ndv-stage) {
-  /* Leave currentColor and the default palette intact through composition wrappers. */
-  :scope > * {
-    --ndv-background: var(--_ndv-graphic-background);
-    --ndv-foreground: var(--_ndv-graphic-foreground);
-    --ndv-border: var(--_ndv-graphic-border);
-    --ndv-control: var(--_ndv-graphic-control);
-  }
-
   :scope
     :is(
       .ndv-toolbar,

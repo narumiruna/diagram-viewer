@@ -288,6 +288,12 @@ All default CSS is scoped to `ndv-` classes. Root CSS variables are
 them in a stylesheet loaded after the package CSS. Choose foreground/background
 pairs with sufficient contrast. No theme provider is needed.
 
+A theme replaces the stylesheet's default color values on the frame only.
+Non-default root colors take precedence. The diagram keeps the root colors,
+including `currentColor` and CSS variables that refer to them. The full frame
+styles require CSS `@scope` and `if()` style queries. Without `if()`, the
+viewer keeps the host or default palette.
+
 Buttons have accessible names, visible focus, 44-pixel default targets, and
 keyboard/pointer tooltips inside the viewer, including fullscreen. Source is a
 named, keyboard-scrollable text region. Copy and export results use polite
