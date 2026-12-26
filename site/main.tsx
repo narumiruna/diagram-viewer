@@ -29,17 +29,17 @@ const comparisons: Comparison[] = [
     examples: [
       {
         label: "Classic",
-        caption: "All actions sit above the diagram.",
+        caption: "All actions in a single toolbar.",
         settings: { toolbar: "classic", overview: false },
       },
       {
         label: "Grouped",
-        caption: "Related actions are grouped together above the diagram.",
+        caption: "Related actions grouped by function.",
         settings: { toolbar: "grouped", overview: false },
       },
       {
         label: "Canvas",
-        caption: "File actions stay at the top. View controls move below the diagram.",
+        caption: "File actions above, view controls below.",
         settings: { toolbar: "canvas", overview: false },
       },
     ],
@@ -49,12 +49,12 @@ const comparisons: Comparison[] = [
     examples: [
       {
         label: "Docked",
-        caption: "A full-width bar holds the view controls below the canvas.",
+        caption: "View controls sit in a full-width bar below the canvas.",
         settings: { toolbar: "canvas", canvasControls: "docked", overview: false },
       },
       {
         label: "Floating",
-        caption: "On a wide canvas, the pan hint and view controls sit in opposite corners.",
+        caption: "The pan hint and view controls sit in opposite corners.",
         settings: { toolbar: "canvas", canvasControls: "floating", overview: false },
       },
     ],
@@ -121,7 +121,12 @@ function Preview({ example, id, touch }: { example: Example; id: string; touch: 
         viewportLabelledBy={id}
       />
       <details className="example-code">
-        <summary>View JSX</summary>
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" />
+          </svg>
+          View JSX
+        </summary>
         <pre>
           <code>{`<DiagramViewer\n  source={source}\n  svg={svg}\n  ${props.join("\n  ")}\n/>`}</code>
         </pre>
