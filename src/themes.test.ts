@@ -7,6 +7,7 @@ describe("Mermaid flowchart themes", () => {
     ["drafting", "#fcfdff", "step"],
     ["gallery", "#fcfaf5", "linear"],
     ["reading", "#f6f9f4", "basis"],
+    ["studio", "#ffffff", "step"],
   ] as const)("pairs %s with its export background and routing", (theme, background, curve) => {
     const result = getMermaidFlowchartTheme(theme)
     expect(result.background).toBe(background)
@@ -16,8 +17,8 @@ describe("Mermaid flowchart themes", () => {
     expect(result.config).not.toHaveProperty("startOnLoad")
   })
 
-  it("returns independent configuration for each host render", () => {
-    const { config } = getMermaidFlowchartTheme("minimal")
+  it("defaults to Modern minimal and returns independent configuration for each render", () => {
+    const { config } = getMermaidFlowchartTheme()
     const next = getMermaidFlowchartTheme("minimal").config
     expect(config).toEqual(next)
     expect(config).not.toBe(next)

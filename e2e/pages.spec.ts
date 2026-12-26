@@ -30,6 +30,7 @@ test("the built Pages site compares four settings on a real viewer", async ({ pa
   const compare = comparisons(page)
   await expect(compare.getByRole("article")).toHaveCount(9)
   await expect(compare.locator(".ndv-root")).toHaveCount(9)
+  await expect(compare.locator('.ndv-root[data-ndv-theme="minimal"]')).toHaveCount(9)
   await expect(compare.locator(".ndv-stage > svg")).toHaveCount(9)
   expect(
     new Set(
@@ -67,6 +68,8 @@ test("the built Pages site compares four settings on a real viewer", async ({ pa
   const docked = example(page, "Docked")
   const floating = example(page, "Floating")
   await expect(docked.locator(".ndv-canvas-controls")).toHaveCSS("pointer-events", "auto")
+  await expect(docked.locator(".ndv-canvas-controls")).toHaveCSS("border-top-style", "solid")
+  await expect(floating.locator(".ndv-canvas-controls")).toHaveCSS("border-top-style", "none")
   await expect(floating.locator(".ndv-canvas-controls")).toHaveCSS("pointer-events", "none")
   expect((await floating.boundingBox())?.x).toBeGreaterThan(
     (await docked.boundingBox())?.x ?? Infinity,
@@ -153,22 +156,22 @@ test("live result handles keyboard, pan, source, fullscreen, and downloads", asy
 })
 
 const themes = [
-  { id: "original", name: "Original", cache: [214, 234, 255], background: "#ffffff" },
   { id: "minimal", name: "Modern minimal", cache: [40, 52, 66], background: "#ffffff" },
   { id: "drafting", name: "Architectural drafting", cache: [226, 240, 253], background: "#fcfdff" },
   { id: "gallery", name: "Modern gallery", cache: [153, 69, 39], background: "#fcfaf5" },
   { id: "reading", name: "Soft reading", cache: [217, 237, 224], background: "#f6f9f4" },
+  { id: "studio", name: "Studio", cache: [214, 234, 255], background: "#ffffff" },
 ] as const
 type Theme = (typeof themes)[number]
-const [original, ...variants] = themes
+const [minimal, ...variants] = themes
 
 async function expectSelection(demo: Locator, theme: Theme) {
   const choices = demo.getByRole("group", { name: "Diagram theme" })
   await expect(button(choices, theme.name)).toHaveAttribute("aria-pressed", "true")
   await expect(choices.getByRole("button", { pressed: true })).toHaveCount(1)
   const viewer = demo.locator(".ndv-root")
-  if (theme.id === "original") await expect(viewer).not.toHaveAttribute("data-ndv-theme")
-  else await expect(viewer).toHaveAttribute("data-ndv-theme", theme.id)
+  await expect(viewer).toHaveAttribute("data-ndv-theme", theme.id)
+  await expect(viewer).toHaveAttribute("aria-busy", "false")
   await expect(viewer.locator(".ndv-stage > svg")).toBeVisible()
   await expect(button(viewer, "Overview")).toBeVisible()
 }
@@ -183,13 +186,13 @@ test("Themes supports keyboard navigation and keeps the camera and Overview acro
   const demo = page.locator("#theme-demo")
   await expect(demo.locator("h2#themes")).toBeFocused()
   await page.keyboard.press("Tab")
-  const first = button(demo, "Original")
+  const first = button(demo, minimal.name)
   await expect(first).toBeFocused()
-  await expectSelection(demo, original)
+  await expectSelection(demo, minimal)
   const stage = demo.locator(".ndv-stage")
   const initial = await stage.elementHandle()
-  const unthemed = await example(page, "Canvas").locator(".ndv-stage").innerHTML()
-  expect(await stage.innerHTML()).toBe(unthemed)
+  const original = await example(page, "Canvas").locator(".ndv-stage").innerHTML()
+  await expect(stage.locator(".ndv-emphasis")).toHaveText("Cache")
 
   await button(demo, "Overview").click()
   const viewport = demo.getByRole("region", { name: "Interactive Request flow" })
@@ -208,6 +211,7 @@ test("Themes supports keyboard navigation and keeps the camera and Overview acro
     await expect(button(demo, theme.name)).toBeFocused()
     await page.keyboard.press("Space")
     await expectSelection(demo, theme)
+    if (theme.id === "studio") expect(await stage.innerHTML()).toBe(original)
     await expect(button(demo, "Overview")).toHaveAttribute("aria-expanded", "true")
     await expect(frame).toBeVisible()
     await expect.poll(frameLeft).toBeGreaterThan(beforePan)
@@ -223,8 +227,8 @@ test("Themes supports keyboard navigation and keeps the camera and Overview acro
   await button(demo, "Exit fullscreen").click()
   await expect(button(demo, "Fullscreen")).toBeFocused()
   await first.press("Enter")
-  await expectSelection(demo, original)
-  expect(await stage.innerHTML()).toBe(unthemed)
+  await expectSelection(demo, minimal)
+  await expect(stage.locator(".ndv-emphasis")).toHaveText("Cache")
   expect(await stage.evaluate((node, start) => node === start, initial)).toBe(true)
   await initial.dispose()
 })
@@ -299,7 +303,7 @@ async function expectOutputs(demo: Locator, theme: Theme) {
   const svg = (await download(demo, "SVG")).toString()
   const png = await download(demo, "PNG")
   expect(png.toString("ascii", 1, 4)).toBe("PNG")
-  if (theme.id === "original") {
+  if (theme.id === "studio") {
     expect(svg).toBe(await readFile(new URL("../site/diagram.svg", import.meta.url), "utf8"))
   } else {
     const flow = demo.locator(".ndv-stage > svg")
@@ -320,7 +324,7 @@ async function expectOutputs(demo: Locator, theme: Theme) {
   const result = await image.evaluate(inspectImages, { svg, png: png.toString("base64"), theme })
   expect(result).toMatchObject({ sameDiagram: true, transparent: true, fullSize: true })
   expect(result.cachePixels).toBeGreaterThan(1000)
-  if (theme.id !== "original") expect(result.arrowDifference).toBeGreaterThan(20)
+  if (theme.id !== "studio") expect(result.arrowDifference).toBeGreaterThan(20)
   expect(result.overviewDifference).toBe(0)
   expect(result.pngCorner).toEqual([...Buffer.from(theme.background.slice(1), "hex"), 255])
   expect(result.pngDifference).toBe(0)
@@ -335,8 +339,9 @@ test("Themes keeps source and copy unchanged and matches Overview and downloads 
   const demo = page.locator("#theme-demo")
   const source = await example(page, "Canvas").locator(".ndv-source code").textContent()
   expect(source).not.toContain("ndv-emphasis")
+  await expectSelection(demo, minimal)
   await button(demo, "Overview").click()
-  for (const theme of [...variants, original]) {
+  for (const theme of [...variants, minimal]) {
     await test.step(theme.name, async () => {
       await button(demo, theme.name).click()
       await expectSelection(demo, theme)
@@ -360,7 +365,7 @@ for (const width of [320, 390, 768, 1024, 1360]) {
     await page.goto(`${site}#themes`)
     const demo = page.locator("#theme-demo")
     for (const theme of themes) {
-      if (theme.id !== "original") await button(demo, theme.name).click()
+      if (theme.id !== "minimal") await button(demo, theme.name).click()
       await expectSelection(demo, theme)
       await page.mouse.move(0, 0)
       await expect(demo.locator(".ndv-viewport")).toHaveAttribute("data-diagram-cropped", "false")

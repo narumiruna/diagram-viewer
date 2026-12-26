@@ -41,7 +41,7 @@ export async function prepareFlowchart(
 }
 
 export function ClassicExample() {
-  return <DiagramViewer source="graph TD; A-->B" svg={svg} toolbar="classic" />
+  return <DiagramViewer source="graph TD; A-->B" svg={svg} toolbar="classic" theme="studio" />
 }
 
 export function CanvasOverviewExample() {

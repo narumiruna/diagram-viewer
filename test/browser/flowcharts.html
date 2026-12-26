@@ -17,7 +17,7 @@
         style proceed fill:#faf3ee,stroke:#ff0000
         linkStyle 0 stroke:#772299,stroke-width:3px`
       const signal = new AbortController().signal
-      for (const theme of ["minimal", "drafting", "gallery", "reading"]) {
+      for (const theme of ["minimal", "drafting", "gallery", "reading", "studio"]) {
         renderFlowchart(source, theme, signal).then(({svg}) => {
           const container = document.createElement("section")
           container.id = theme

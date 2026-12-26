@@ -3,15 +3,15 @@ import { useEffect, useRef, useState } from "react"
 import { renderFlowchart } from "./flowchart"
 
 const choices = [
-  [undefined, "Original"],
   ["minimal", "Modern minimal"],
   ["drafting", "Architectural drafting"],
   ["gallery", "Modern gallery"],
   ["reading", "Soft reading"],
+  ["studio", "Studio"],
 ] as const
 
 interface Example {
-  theme?: DiagramTheme
+  theme: DiagramTheme
   svg: string
   background: string
 }
@@ -25,47 +25,64 @@ export function ThemeDemo({
   original: string
   touch: boolean
 }) {
-  const [shown, setShown] = useState<Example>({ svg: original, background: "#ffffff" })
-  const [pending, setPending] = useState(false)
-  const [failed, setFailed] = useState<DiagramTheme>()
-  const current = useRef<AbortController | undefined>(undefined)
-  useEffect(() => () => current.current?.abort(), [])
+  const controls = useRef<HTMLFieldSetElement>(null)
+  const [requested, setRequested] = useState<DiagramTheme>()
+  const [shown, setShown] = useState<Example>()
+  const [failed, setFailed] = useState(false)
 
-  async function select(theme?: DiagramTheme) {
-    current.current?.abort()
-    setFailed(undefined)
-    if (theme === shown.theme || !theme) {
-      if (!theme) setShown({ svg: original, background: "#ffffff" })
-      setPending(false)
+  function select(theme: DiagramTheme) {
+    setFailed(false)
+    setRequested(theme)
+  }
+
+  // Only load Mermaid when the selector is nearby or someone picks a theme.
+  useEffect(() => {
+    if (requested) return
+    if (!controls.current || typeof IntersectionObserver === "undefined") {
+      setRequested("minimal")
+      return
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) setRequested((current) => current ?? "minimal")
+      },
+      { rootMargin: "300px" },
+    )
+    observer.observe(controls.current)
+    return () => observer.disconnect()
+  }, [requested])
+
+  useEffect(() => {
+    if (!requested || requested === shown?.theme || failed) return
+    const studio: Example = { theme: "studio", svg: original, background: "#ffffff" }
+    if (requested === "studio") {
+      setShown(studio)
       return
     }
 
     const controller = new AbortController()
-    current.current = controller
-    setPending(true)
-    try {
-      // Both the diagram and its render-only emphasis are trusted site constants.
-      const diagram = await renderFlowchart(
-        `${source}\n  class cache ndv-emphasis`,
-        theme,
-        controller.signal,
-      )
-      if (!controller.signal.aborted) setShown(diagram)
-    } catch {
-      if (!controller.signal.aborted) setFailed(theme)
-    } finally {
-      if (!controller.signal.aborted) setPending(false)
-    }
-  }
+    // Both the diagram and its render-only emphasis are trusted site constants.
+    renderFlowchart(`${source}\n  class cache ndv-emphasis`, requested, controller.signal).then(
+      (diagram) => {
+        if (!controller.signal.aborted) setShown(diagram)
+      },
+      () => {
+        if (controller.signal.aborted) return
+        setShown((previous) => previous ?? studio)
+        setFailed(true)
+      },
+    )
+    return () => controller.abort()
+  }, [requested, shown?.theme, failed, original, source])
 
   return (
     <>
-      <fieldset aria-label="Diagram theme" className="theme-choices">
+      <fieldset ref={controls} aria-label="Diagram theme" className="theme-choices">
         {choices.map(([theme, name]) => (
           <button
             type="button"
             key={name}
-            aria-pressed={shown.theme === theme}
+            aria-pressed={(shown?.theme ?? "minimal") === theme}
             onClick={() => select(theme)}
           >
             {name}
@@ -79,11 +96,10 @@ export function ThemeDemo({
         typeLabel="Flowchart"
         filename="request-flow"
         buttonDisplay={touch ? "icon-and-text" : "icon"}
-        refreshing={pending}
-        renderError={
-          failed ? "Could not load the theme. The previous diagram is still available." : undefined
-        }
-        retryRender={failed ? () => select(failed) : undefined}
+        ready={!!shown}
+        refreshing={!!shown && !failed && requested !== shown.theme}
+        renderError={failed ? "Could not load the theme. Try again." : undefined}
+        retryRender={failed ? () => setFailed(false) : undefined}
       />
     </>
   )

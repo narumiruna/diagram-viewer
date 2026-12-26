@@ -146,7 +146,7 @@ function ComparisonExamples({ id, examples }: Comparison) {
             src={`${import.meta.env.BASE_URL}canvas-controls-wide.png`}
             alt="Wide viewers show Docked as one bottom bar and Floating as separate controls and a pan hint in opposite corners."
             width={656}
-            height={218}
+            height={285}
             loading="lazy"
           />
         </figure>

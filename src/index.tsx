@@ -59,7 +59,7 @@ function useDiagramContext() {
 
 export interface DiagramRootProps extends DiagramOptions {
   children: ReactNode
-  /** Styles the frame only. The host owns the diagram and its colors. */
+  /** Styles the frame only. Defaults to "minimal". The host owns the diagram and its colors. */
   theme?: DiagramTheme
   className?: string
   style?: CSSProperties
@@ -73,7 +73,7 @@ export interface DiagramRootProps extends DiagramOptions {
 
 export function DiagramRoot({
   children,
-  theme,
+  theme = "minimal",
   className,
   style,
   graphicName = "diagram",
