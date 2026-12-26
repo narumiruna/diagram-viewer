@@ -86,6 +86,7 @@ const themes = {
 /** Render in the host with this config. Pair the resulting SVG with its PNG background. */
 export function getMermaidFlowchartTheme(theme: DiagramTheme = "minimal") {
   const t = themes[theme]
+  const strokeWidth = theme === "gallery" ? 1.25 : 1.6
   const open = theme === "minimal" || theme === "reading" || theme === "studio"
   return {
     background: t.background,
@@ -93,7 +94,7 @@ export function getMermaidFlowchartTheme(theme: DiagramTheme = "minimal") {
       theme: "base" as const,
       look: "classic" as const,
       layout: "layered",
-      // Layered uses edgeRouting; flowchart.curve applies if the host switches to Dagre.
+      // Mermaid 12 uses layered.edgeRouting; Mermaid 13 uses flowchart.curve.
       layered: { edgeRouting: t.routing },
       htmlLabels: false,
       themeVariables: {
@@ -101,6 +102,8 @@ export function getMermaidFlowchartTheme(theme: DiagramTheme = "minimal") {
         primaryColor: t.node,
         primaryTextColor: t.text,
         primaryBorderColor: t.border,
+        nodeTextColor: t.text,
+        strokeWidth,
         lineColor: t.line,
         edgeLabelBackground: t.background,
         fontFamily: t.font,
@@ -116,18 +119,28 @@ export function getMermaidFlowchartTheme(theme: DiagramTheme = "minimal") {
         minNodeWidth: 44,
         wrappingWidth: 220,
       },
+      // Mermaid 13 puts shapes and text directly in .node. Only replace its variable
+      // defaults, not explicit colors from classDef or style.
       themeCSS: `
-        .node rect.label-container:not([rx]) { rx: ${t.radius}px; ry: ${t.radius}px; }
-        .node .label-container { stroke-width: ${theme === "gallery" ? 1.25 : 1.6}px; }
-        .node.ndv-emphasis .label-container { fill: ${t.emphasis}; stroke: ${t.emphasisBorder}; }
-        .node.ndv-emphasis .label text { fill: ${t.emphasisText}; }
+        .node rect.label-container:not([rx]), .node > rect:not([rx]) { rx: ${t.radius}px; ry: ${t.radius}px; }
+        .node .label-container { stroke-width: ${strokeWidth}px; }
+        .node.ndv-emphasis .label-container, .node.ndv-emphasis > [fill^="var("] { fill: ${t.emphasis}; }
+        .node.ndv-emphasis .label-container, .node.ndv-emphasis > [stroke^="var("] { stroke: ${t.emphasisBorder}; }
+        .node.ndv-emphasis .label text, .node.ndv-emphasis > text:not([fill]) { fill: ${t.emphasisText}; }
         .edgeLabel text { paint-order: stroke; stroke: ${t.background}; stroke-width: 5px; stroke-linejoin: round; }
         .edgePaths .edge-thickness-normal { stroke-width: ${theme === "gallery" ? 1.6 : 2}px; }
         marker[id$="-pointEnd"] { overflow: visible; }
         marker[id$="-pointEnd"] .arrowMarkerPath { d: path("${t.arrow}"); stroke-linejoin: round; stroke-linecap: round; ${open ? "fill: none;" : ""} }
-        ${open ? ".node .text-inner-tspan { font-weight: 600; }" : ""}
-        ${theme === "gallery" ? ".node.ndv-emphasis .text-inner-tspan { font-style: italic; }" : ""}
-        ${theme === "drafting" ? `.node.ndv-emphasis .text-inner-tspan { font-weight: 600; } .node.ndv-emphasis rect.label-container { outline: 1px solid ${t.emphasisBorder}; outline-offset: -5px; }` : ""}
+        ${open ? ".node .text-inner-tspan, .node > text:not([font-weight]) { font-weight: 600; }" : ""}
+        ${theme === "gallery" ? ".node.ndv-emphasis .text-inner-tspan, .node.ndv-emphasis > text:not([font-style]) { font-style: italic; }" : ""}
+        ${
+          theme === "drafting"
+            ? `
+          .node.ndv-emphasis .text-inner-tspan, .node.ndv-emphasis > text:not([font-weight]) { font-weight: 600; }
+          .node.ndv-emphasis rect.label-container, .node.ndv-emphasis > rect { outline: 1px solid ${t.emphasisBorder}; outline-offset: -5px; }
+        `
+            : ""
+        }
       `,
     },
   }

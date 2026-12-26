@@ -112,38 +112,45 @@ async function prepareFlowchart(
 ) {
   const source = "flowchart LR\n  cache[Cache]"
   const { config, background } = getMermaidFlowchartTheme(theme)
-  const svg = await renderTrustedSvg(config, `${source}\n  class cache ndv-emphasis`)
+  const renderSource = `${source}\n  accTitle: Cache\n  class cache ndv-emphasis`
+  const svg = await renderTrustedSvg(config, renderSource)
   return <DiagramViewer source={source} theme={theme} svg={svg} background={background} />
 }
 ```
 
-The site adds `class cache ndv-emphasis` only to the render copy to highlight
-**Cache**. Source and Copy keep the original text. No node is highlighted
-automatically. Explicit colors in `classDef`, `style`, and `linkStyle` take
-precedence over theme defaults.
+Add `accTitle` to name the SVG and `class cache ndv-emphasis` to highlight
+**Cache**. Adding them only to the render copy keeps Source and Copy unchanged.
+No node is highlighted automatically. Explicit colors in `classDef`, `style`,
+and `linkStyle` take precedence over theme defaults.
 
 For a trusted, pre-rendered SVG, call
 `await prepareFlowchart("reading", async () => readingSvg)`.
-For live rendering, the host supplies Mermaid and its own SVG sanitizer:
+For live rendering, the host supplies Mermaid and its own SVG sanitizer.
+The site and its tests use Mermaid **13.0.0** as a development dependency.
+Mermaid 13 accepts settings per render but no longer embeds `themeCSS`.
+Scope the helper's trusted CSS to a unique SVG ID so themes on the same page
+stay independent:
 
 ```tsx
 const viewer = await prepareFlowchart("reading", async (config, renderSource) => {
-  mermaid.initialize({ ...config, startOnLoad: false, securityLevel: "strict" })
-  const { svg } = await mermaid.render(`flow-${crypto.randomUUID()}`, renderSource)
-  return sanitizeSvg(svg)
+  const { theme, themeVariables, layout, flowchart, themeCSS } = config
+  const id = `flow-${crypto.randomUUID()}`
+  const { svg } = await mermaid.render(id, renderSource, {
+    config: { theme, themeVariables, layout, flowchart, securityLevel: "strict" },
+  })
+  const styled = svg.replace(/<\/svg>$/, () => `<style>#${id} { ${themeCSS} }</style></svg>`)
+  return sanitizeSvg(styled)
 })
 ```
 
-Serialize each `initialize` and `render` pair because Mermaid settings are
-global. Apply only the latest request's result. While waiting or on failure,
-keep the last successful `theme`, `svg`, and `background` together.
+Keep the SVG ID and trusted styles in the sanitized SVG so Overview and
+downloads do not depend on page CSS. The example uses CSS nesting. Mermaid 13
+draws arrowheads as paths, so the Mermaid 12 marker styles do not apply.
 
-The site and its tests use Mermaid **12.4.1**, pinned as a development
-dependency. The settings use its layered layout. In Chromium, CSS `d: path(...)`
-shapes arrow markers and `outline` draws the drafting theme's inner border on
-emphasized rectangles.
-Other SVG readers may differ. Keep the required styles in the sanitized SVG
-so Overview and downloads do not depend on page CSS.
+Apply only the latest request's result. While waiting or on failure, keep the
+last successful `theme`, `svg`, and `background` together. With Mermaid 12,
+pass the full config to `initialize` and serialize each `initialize` and
+`render` pair because its settings are global.
 
 ## Compose controls
 

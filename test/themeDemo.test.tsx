@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest"
 import { renderFlowchart } from "../site/flowchart"
 import { ThemeDemo } from "../site/ThemeDemo"
 
-const renderer = vi.hoisted(() => ({ initialize: vi.fn(), render: vi.fn() }))
+const renderer = vi.hoisted(() => ({ render: vi.fn() }))
 vi.mock("mermaid", () => ({ default: renderer }))
 
 function select(name: string) {
@@ -15,19 +15,30 @@ const original = '<svg viewBox="0 0 20 20"><text>Original</text></svg>'
 const minimal = '<svg viewBox="0 0 20 20"><text>Minimal</text></svg>'
 const reading = '<svg viewBox="0 0 20 20"><text>Reading</text></svg>'
 
-it("serializes initialize + render even when two different viewers request work", async () => {
+it("keeps settings and embedded styles separate when renders finish out of order", async () => {
   const first = Promise.withResolvers<{ svg: string }>()
   renderer.render.mockReturnValueOnce(first.promise).mockResolvedValueOnce({ svg: reading })
   const signal = new AbortController().signal
   const a = renderFlowchart(source, "minimal", signal)
   const b = renderFlowchart(source, "reading", signal)
-  await waitFor(() => expect(renderer.render).toHaveBeenCalledTimes(1))
-  expect(renderer.initialize).toHaveBeenCalledTimes(1)
-  first.resolve({ svg: original })
-  expect(await a).toMatchObject({ theme: "minimal", svg: original, background: "#ffffff" })
-  expect(await b).toMatchObject({ theme: "reading", svg: reading, background: "#f6f9f4" })
-  expect(renderer.initialize).toHaveBeenCalledTimes(2)
-  expect(renderer.render.mock.calls[0]?.[0]).not.toBe(renderer.render.mock.calls[1]?.[0])
+  await waitFor(() => expect(renderer.render).toHaveBeenCalledTimes(2))
+  const second = await b
+  first.resolve({ svg: minimal })
+  const [minimalId, readingId] = renderer.render.mock.calls.map(([id]) => id)
+  expect(minimalId).not.toBe(readingId)
+  for (const [result, id, theme, background] of [
+    [await a, minimalId, "minimal", "#ffffff"],
+    [second, readingId, "reading", "#f6f9f4"],
+  ] as const) {
+    expect(result).toMatchObject({ theme, background })
+    expect(result.svg).toContain(`<style>#${id} {`)
+    expect(renderer.render).toHaveBeenCalledWith(id, source, {
+      config: expect.objectContaining({
+        themeVariables: expect.objectContaining({ background }),
+        securityLevel: "strict",
+      }),
+    })
+  }
 })
 
 it("does not replace Studio when the initial render finishes late", async () => {
@@ -87,13 +98,13 @@ it("retains the last complete theme through slow, superseded and failed requests
   expect(root).toHaveAttribute("data-ndv-theme", "studio")
 })
 
-it("drops queued work when a viewer unmounts", async () => {
+it("skips pending renders when a viewer unmounts before Mermaid loads", async () => {
   const { unmount } = render(<ThemeDemo source={source} original={original} touch={false} />)
   select("Soft reading")
   unmount()
   renderer.render.mockResolvedValueOnce({ svg: original })
   const next = await renderFlowchart(source, "minimal", new AbortController().signal)
-  expect(next.svg).toBe(original)
-  expect(renderer.initialize).toHaveBeenCalledTimes(1)
-  expect(renderer.render).toHaveBeenCalledWith(expect.any(String), source)
+  expect(next.svg).toContain("<text>Original</text>")
+  expect(renderer.render).toHaveBeenCalledTimes(1)
+  expect(renderer.render).toHaveBeenCalledWith(expect.any(String), source, expect.any(Object))
 })

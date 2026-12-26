@@ -36,7 +36,8 @@ export async function prepareFlowchart(
 ) {
   const source = "flowchart LR\n  cache[Cache]"
   const { config, background } = getMermaidFlowchartTheme(theme)
-  const svg = await renderTrustedSvg(config, `${source}\n  class cache ndv-emphasis`)
+  const renderSource = `${source}\n  accTitle: Cache\n  class cache ndv-emphasis`
+  const svg = await renderTrustedSvg(config, renderSource)
   return <DiagramViewer source={source} theme={theme} svg={svg} background={background} />
 }
 
