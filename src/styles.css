@@ -597,7 +597,8 @@
   :scope .ndv-tooltip {
     border-radius: var(--ndv-radius, max(3px, var(--_ndv-radius)));
     background: var(--ndv-foreground);
-    line-height: 1.42;
+    line-height: 1rem;
+    padding-block: 0.25rem;
   }
 
   /* Include the transparent corners when moving onto a rounded tooltip. */
@@ -807,6 +808,12 @@
     }
   }
 
+  /* Reserve a tooltip line between wrapped icon rows, within and between groups. */
+  :scope :is(.ndv-toolbar, .ndv-control-group):not(:has(.ndv-labeled-button)),
+  :scope.ndv-canvas .ndv-canvas-controls .ndv-camera:not(:has(.ndv-labeled-button)) {
+    row-gap: 1.5rem;
+  }
+
   @container ndv-viewer (inline-size >= 38rem) {
     /* The square hover area connects rounded buttons to their tooltips. */
     :scope.ndv-floating .ndv-camera .ndv-control-wrap {
@@ -858,8 +865,7 @@
       max-inline-size: min(100%, 4 * var(--_ndv-target) + 6px);
       border-radius: var(--ndv-radius, var(--_ndv-radius));
       padding-inline: 0;
-      /* Leave one tooltip line between rows, including at the fullscreen edge. */
-      gap: 1.5rem 0;
+      column-gap: 0;
     }
 
     :scope.ndv-canvas[data-ndv-theme="drafting"]
@@ -874,11 +880,6 @@
 
     :scope .ndv-camera output {
       min-inline-size: calc(var(--_ndv-target) + 10px);
-    }
-
-    :scope .ndv-camera .ndv-tooltip {
-      line-height: 1rem;
-      padding-block: 0.25rem;
     }
   }
 }

@@ -256,6 +256,39 @@ test("a wrapped composed viewport keeps currentColor separate from its frame", a
   await expect(viewport).toHaveCSS("background-image", /linear-gradient/)
 })
 
+test("wrapped icon tooltips clear adjacent buttons across all themed toolbars", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 })
+  const viewer = await openPreset(page, "&toolbar=grouped&frame=minimal")
+  await expectReady(viewer)
+  for (const toolbar of ["grouped", "classic", "canvas"]) {
+    await clickHost(page, `Use ${toolbar} toolbar`)
+    for (const name of Object.keys(frameColors)) {
+      await page.mouse.move(0, 0)
+      await clickHost(page, `Use ${name} frame`)
+      await action(viewer, "Zoom out").hover()
+      const tip = await box(viewer.getByRole("tooltip", { name: "Zoom out" }))
+      const covered = await viewer.getByRole("button").evaluateAll(
+        (buttons, tip) =>
+          buttons
+            .filter((button) => {
+              const rect = button.getBoundingClientRect()
+              return (
+                rect.top < tip.y + tip.height &&
+                rect.bottom > tip.y &&
+                rect.left < tip.x + tip.width &&
+                rect.right > tip.x
+              )
+            })
+            .map((button) => button.getAttribute("aria-label")),
+        tip,
+      )
+      expect(covered, `${toolbar} / ${name}`).toEqual([])
+    }
+  }
+})
+
 test("bottom-row tooltips remain hoverable in narrow fullscreen without covering controls", async ({
   page,
 }) => {
