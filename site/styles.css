@@ -1,79 +1,25 @@
 @layer site {
   :root {
-    --ink: #162b42;
-    --muted: #465b70;
-    --line: #cbd8e5;
-    --surface: #f2f6fb;
-    --accent: #14589e;
-    font-family: system-ui, sans-serif;
-    line-height: 1.55;
+    --ink: #1b222d;
+    --muted: #596576;
+    --line: #e1e5eb;
+    --surface: #f6f8fb;
+    --accent: #2855d9;
+    --gutter: max(1rem, 4vw, (100% - 80rem) / 2);
+    font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
     color: var(--ink);
     background: #fff;
   }
 
-  body {
-    margin: 0;
-  }
-
-  body > :is(header, main, footer) {
-    padding-inline: max(1rem, calc((100% - 88rem) / 2));
-  }
-
-  .intro {
-    padding-block: 1rem;
-    border-block-end: 1px solid var(--line);
-    background: var(--surface);
-  }
-
-  .package-name {
-    margin: 0;
-    color: var(--muted);
-    font-family: ui-monospace, monospace;
-    font-size: 0.875rem;
-    overflow-wrap: anywhere;
-  }
-
-  .package-name span {
-    font-family: system-ui, sans-serif;
-    font-size: 0.75rem;
-    white-space: nowrap;
-  }
-
-  h1 {
-    margin-block: 0.125em 0;
-    font-size: clamp(2rem, 1.25rem + 4vw, 4rem);
-    line-height: 1.1;
-  }
-
+  body,
+  h1,
   h2,
   h3,
-  h4 {
+  h4,
+  p,
+  pre {
     margin: 0;
-    line-height: 1.25;
-  }
-
-  .intro > p:not(.package-name),
-  .section-intro,
-  .install > p {
-    max-inline-size: 65ch;
-    margin-block: 0.375rem 0.5rem;
-    color: var(--muted);
-  }
-
-  .section-nav {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: 0.75rem;
-    font-size: 0.875rem;
-  }
-
-  :where(.section-nav) a {
-    padding-block: 0.25rem;
-    font-weight: 650;
-  }
-
-  :is(h2, h3)[id] {
-    scroll-margin-block-start: 0.75rem;
   }
 
   a {
@@ -81,82 +27,297 @@
     text-underline-offset: 0.2em;
   }
 
-  :is(a, summary):focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
+  .masthead,
+  .intro,
+  .section-nav,
+  main,
+  footer {
+    padding-inline: var(--gutter);
   }
 
-  main {
-    padding-block: 1rem 2rem;
+  .masthead,
+  .brand,
+  .intro,
+  .branch,
+  nav,
+  nav a,
+  footer,
+  summary {
+    display: flex;
+    align-items: center;
+  }
+
+  .masthead,
+  .intro,
+  footer {
+    justify-content: space-between;
+  }
+
+  .masthead {
+    min-height: 4.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .brand {
+    gap: 0.625rem;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+  }
+
+  nav {
+    gap: 1.75rem;
+    font-size: 0.9375rem;
+  }
+
+  nav a {
+    gap: 0.5rem;
+    color: var(--muted);
+    font-weight: 500;
+    min-block-size: 44px;
+    text-decoration: none;
+  }
+
+  .masthead a {
+    color: var(--ink);
+  }
+
+  :is(header, nav, summary) svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  :is(a, button, summary):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .skip-link {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 4;
+    padding: 0.75rem;
+    background: white;
+  }
+
+  .skip-link:not(:focus),
+  #compare:not(:focus) {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .intro {
+    padding-block: clamp(2rem, 3vw, 3rem) clamp(1.5rem, 2vw, 2rem);
+    color: var(--muted);
+    font-size: clamp(1rem, 1.55vw, 1.25rem);
+    letter-spacing: -0.01em;
+  }
+
+  .intro img {
+    width: 42%;
+    height: auto;
+    max-width: 31rem;
+    margin-block: -2.5rem;
+  }
+
+  .branch {
+    gap: 0.375rem;
+    color: var(--accent);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  h1 {
+    margin-block: 0.875rem;
+    color: var(--ink);
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    line-height: 1.05;
+    letter-spacing: -0.055em;
+  }
+
+  .section-nav {
+    gap: clamp(1rem, 3vw, 3rem);
+    border-bottom: 1px solid var(--line);
+    background: white;
+    scroll-target-group: auto;
+  }
+
+  .section-nav a {
+    min-block-size: 3.5rem;
+    position: relative;
+    letter-spacing: -0.01em;
+  }
+
+  .section-nav a:target-current {
+    color: var(--accent);
+  }
+
+  .section-nav a:target-current::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: currentColor;
+  }
+
+  :is(h2, h3)[id] {
+    width: fit-content;
+    scroll-margin-block-start: 1.5rem;
+    outline-color: var(--accent);
+    outline-offset: 0.25rem;
+  }
+
+  h2,
+  h3 {
+    font-size: clamp(1.5rem, 2.25vw, 1.875rem);
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+  }
+
+  h4 {
+    font-size: 1.125rem;
+    letter-spacing: -0.02em;
+  }
+
+  .comparison,
+  #theme-demo,
+  .install {
+    padding-block: clamp(2rem, 4vw, 3.5rem);
+    border-top: 1px solid var(--line);
   }
 
   .comparison {
     container: comparison / inline-size;
-    margin-block: 1.5rem;
-    padding-block-start: 1rem;
-    border-block-start: 1px solid var(--line);
   }
 
   .comparison:first-of-type {
-    margin-block-start: 0.5rem;
-    padding-block-start: 0;
     border: 0;
+    padding-block-start: clamp(1.5rem, 2.25vw, 2rem);
+  }
+
+  .section-intro,
+  .install p {
+    margin-top: 0.625rem;
+    color: var(--muted);
+    max-width: 72ch;
   }
 
   .comparison-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
-    gap: 1rem;
-    margin-block-start: 0.625rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 1.5rem;
+    margin-top: 1.25rem;
   }
 
-  #canvas-controls-examples .comparison-grid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 39rem), 1fr));
+  #toolbar-examples .comparison-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .example {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
     min-inline-size: 0;
   }
 
   .example > p {
-    margin-block: 0.25rem 0;
+    margin-block: 0.125rem 0.875rem;
     color: var(--muted);
-  }
-
-  .example-code > pre,
-  .install > pre {
-    margin-block: 0 0.75rem;
-    padding: 0.625rem 0.75rem;
-    border-radius: 0.375rem;
-    background: var(--surface);
-    color: var(--ink);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 
   .example-code > summary {
-    color: var(--accent);
+    gap: 0.5rem;
+    width: fit-content;
+    min-height: 44px;
+    color: var(--muted);
     cursor: pointer;
-    padding-block: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+
+  :is(a, .example-code > summary):hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  .example-code > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .example-code > summary::after {
+    content: "";
+    width: 0.375rem;
+    height: 0.375rem;
+    margin: -0.1875rem 0.25rem 0 0.125rem;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+
+  .example-code[open] > summary {
+    color: var(--accent);
+  }
+
+  .example-code[open] > summary::after {
+    transform: translateY(0.1875rem) rotate(225deg);
+  }
+
+  .example-code pre,
+  .snippets pre {
+    padding: 1rem 1.25rem;
+    border-radius: 0.75rem;
+    background: var(--surface);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 0.875rem;
+    line-height: 1.65;
+  }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   }
 
   .wide-reference {
     display: none;
-    margin: 1.5rem 0 0;
+    margin: 2rem 0 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
   }
 
-  .wide-reference > figcaption {
-    margin-block-end: 0.5rem;
-    font-weight: 650;
-  }
-
-  .wide-reference > img {
+  .wide-reference img {
     display: block;
     inline-size: 100%;
     block-size: auto;
+    margin-top: 0.75rem;
+  }
+
+  @container comparison (inline-size < 78rem) {
+    #canvas-controls-examples .comparison-grid {
+      grid-template-columns: 100%;
+    }
+  }
+
+  @container comparison (inline-size < 68rem) {
+    #toolbar-examples .comparison-grid {
+      grid-template-columns: 100%;
+    }
+  }
+
+  @container comparison (inline-size < 48rem) {
+    .comparison-grid {
+      grid-template-columns: 100%;
+    }
   }
 
   @container comparison (inline-size < 39rem) {
@@ -165,69 +326,142 @@
     }
   }
 
-  #theme-demo {
-    margin-block: 2rem;
-    padding-block-start: 1.5rem;
-    border-block-start: 1px solid var(--line);
-  }
-
-  #theme-example {
-    max-inline-size: 72rem;
-  }
-
   .theme-choices {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 1.25rem;
-    margin: 1rem 0 0;
+    gap: 0.5rem;
+    margin: 1.5rem 0 0;
     padding: 0;
     min-inline-size: 0;
     border: 0;
-    border-bottom: 1px solid var(--line);
   }
 
   .theme-choices button {
-    background: transparent;
-    font: inherit;
+    background: white;
     color: var(--muted);
-    padding: 0;
+    padding-inline: 1rem;
+    font: inherit;
+    font-size: 0.9375rem;
     min-height: 44px;
-    border: 0;
-    border-bottom: 2px solid transparent;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
     cursor: pointer;
   }
 
-  .theme-choices button:hover,
-  .theme-choices button[aria-pressed="true"] {
-    color: var(--accent);
-    border-color: currentColor;
+  .theme-choices button:hover {
+    border-color: var(--muted);
   }
 
-  .theme-choices button:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+  .theme-choices button[aria-pressed="true"] {
+    color: white;
+    border-color: var(--ink);
+    background: var(--ink);
   }
 
   .install {
-    max-inline-size: 42rem;
-    padding-block-start: 1.5rem;
-    border-block-start: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 2fr minmax(0, 3fr);
+    gap: 4rem;
+  }
+
+  .snippets pre + pre {
+    margin-top: 0.75rem;
   }
 
   footer {
-    padding-block: 1rem;
-    border-block-start: 1px solid var(--line);
-    background: var(--surface);
-  }
-
-  footer > nav {
-    display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem 1.5rem;
+    gap: 0.5rem;
+    padding-block: 1.625rem;
+    border-top: 1px solid var(--line);
   }
 
-  footer a {
-    padding-block: 0.625rem;
+  @media (width < 62rem) {
+    .install {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+    }
+
+    .section-nav {
+      justify-content: space-between;
+      gap: 0;
+      font-size: 0.875rem;
+    }
+
+    .section-nav svg {
+      display: none;
+    }
+  }
+
+  @media (width < 44rem) {
+    .intro img,
+    .masthead nav span {
+      display: none;
+    }
+
+    .intro {
+      padding-block: 1.25rem 0.5rem;
+      font-size: 0.9375rem;
+    }
+
+    h1 {
+      margin-block: 0.5rem;
+    }
+
+    .comparison-grid {
+      margin-top: 1rem;
+    }
+
+    .masthead {
+      min-height: 3.5rem;
+    }
+
+    nav {
+      gap: 1rem;
+      font-size: 0.875rem;
+    }
+
+    .masthead nav {
+      gap: 0;
+      margin-inline-end: -0.75rem;
+    }
+
+    .masthead a {
+      justify-content: center;
+      width: 44px;
+    }
+
+    .masthead svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    .brand {
+      font-size: clamp(0.8125rem, 4vw, 0.9375rem);
+      gap: 0.375rem;
+    }
+
+    .masthead img {
+      width: 1.5rem;
+    }
+
+    .section-nav {
+      display: grid;
+      grid-template-columns: auto auto auto;
+    }
+
+    .section-nav a {
+      min-block-size: 44px;
+      font-size: clamp(0.8125rem, 3.6vw, 0.875rem);
+    }
+
+    .section-nav a:target-current::after {
+      display: none;
+    }
+
+    .theme-choices button {
+      font-size: 0.875rem;
+      padding-inline: 0.625rem;
+    }
   }
 }
 
@@ -236,23 +470,35 @@
 }
 
 .example > .ndv-root:not(:fullscreen, .diagram-expanded) {
-  margin-block: 0.625rem;
+  margin: 0;
+  grid-template-rows: auto 1fr auto auto auto;
+}
+
+.example > .ndv-root:not(.ndv-canvas, :fullscreen, .diagram-expanded) .ndv-viewport {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+@container comparison (inline-size >= 68rem) {
+  #toolbar-examples .ndv-root:not(.ndv-canvas, :fullscreen, .diagram-expanded) > .ndv-toolbar {
+    column-gap: 1.25rem;
+  }
 }
 
 @media (hover: none) and (max-width: 30rem) {
   .example .ndv-toolbar {
-    gap: 0.25rem;
+    gap: 0 0.25rem;
     padding: 0.375rem;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
 
   .example .ndv-toolbar output {
     min-inline-size: 2.25rem;
   }
 
-  .example .ndv-labeled-button {
-    gap: 0.25rem;
+  .example .ndv-root .ndv-labeled-button {
+    gap: 0.375rem;
     padding-inline: 0.375rem;
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
   }
 }
