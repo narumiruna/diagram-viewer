@@ -1,5 +1,11 @@
 # @narumitw/diagram-viewer
 
+## 0.7.0
+
+### Minor Changes
+
+- Make Modern minimal the default for `DiagramViewer`, `DiagramRoot`, and `getMermaidFlowchartTheme()`. Set `theme="studio"` to keep the previous appearance, including the dotted canvas. Existing SVG content is unchanged.
+
 ## 0.6.0
 
 ### Minor Changes
