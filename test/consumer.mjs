@@ -132,7 +132,7 @@ const readingSvg = \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60
   <text x="60" y="37" text-anchor="middle" fill="#1f4836" font-size="22">Cache</text>
 </svg>\`
 const flowchart = await prepareFlowchart("reading", async (config, source) => {
-  if (config.themeVariables.background !== "#f6f9f4" || !source.endsWith("class cache ndv-emphasis")) {
+  if (config.themeVariables.background !== "#f6f9f4" || !source.endsWith("accTitle: Cache\\n  class cache ndv-emphasis")) {
     throw new Error("No pre-rendered SVG for this theme and source")
   }
   return readingSvg

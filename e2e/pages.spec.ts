@@ -284,8 +284,8 @@ async function inspectImages(
   for (let i = 0; i < pixels.length; i += 4) {
     if (pixels[i] === r && pixels[i + 1] === g && pixels[i + 2] === b) cachePixels++
   }
-  // A marker reference alone does not prove that its arrowhead actually paints.
-  for (const path of exported.querySelectorAll("[marker-end]")) path.removeAttribute("marker-end")
+  // Compare the rendered pixels with and without Mermaid 13's inline arrowheads.
+  for (const marker of exported.querySelectorAll(".flowchart-link .marker")) marker.remove()
   const withoutArrows = await loadSvg(new XMLSerializer().serializeToString(exported))
   return {
     sameDiagram,
@@ -309,11 +309,14 @@ async function expectOutputs(demo: Locator, theme: Theme) {
     const flow = demo.locator(".ndv-stage > svg")
     await expect(flow.locator(".node text")).toHaveText(["Browser", "Cache", "API", "Storage"])
     await expect(flow.locator(".node.ndv-emphasis")).toHaveText("Cache")
-    await expect(flow.locator(".ndv-emphasis .label-container")).toHaveCSS(
+    await expect(flow).toHaveAccessibleName(
+      "Browser requests go to a cache, which connects to the API and storage",
+    )
+    await expect(flow.locator(".ndv-emphasis rect")).toHaveCSS(
       "fill",
       `rgb(${theme.cache.join(", ")})`,
     )
-    const edges = flow.locator(".edgePaths path[marker-end]")
+    const edges = flow.locator(".flowchart-link:has(path.marker)")
     expect(
       await edges.evaluateAll((paths) => paths.map((path) => path.getAttribute("data-id")).sort()),
     ).toEqual(["L_browser_cache_0", "L_cache_api_0", "L_cache_storage_0"])
@@ -339,6 +342,7 @@ test("Themes keeps source and copy unchanged and matches Overview and downloads 
   const demo = page.locator("#theme-demo")
   const source = await example(page, "Canvas").locator(".ndv-source code").textContent()
   expect(source).not.toContain("ndv-emphasis")
+  expect(source).not.toContain("accTitle")
   await expectSelection(demo, minimal)
   await button(demo, "Overview").click()
   for (const theme of [...variants, minimal]) {

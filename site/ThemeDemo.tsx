@@ -61,8 +61,10 @@ export function ThemeDemo({
     }
 
     const controller = new AbortController()
-    // Both the diagram and its render-only emphasis are trusted site constants.
-    renderFlowchart(`${source}\n  class cache ndv-emphasis`, requested, controller.signal).then(
+    const renderSource = `${source}
+  accTitle: Browser requests go to a cache, which connects to the API and storage
+  class cache ndv-emphasis`
+    renderFlowchart(renderSource, requested, controller.signal).then(
       (diagram) => {
         if (!controller.signal.aborted) setShown(diagram)
       },
