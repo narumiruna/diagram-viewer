@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import svg from "./diagram.svg?raw"
+import { ThemeDemo } from "./ThemeDemo"
 
 const source = `flowchart LR
   browser[Browser] --> cache[Cache] --> api[API]
@@ -154,7 +155,14 @@ function ComparisonExamples({ id, examples }: Comparison) {
   )
 }
 
+function SiteThemeDemo() {
+  const touch = useSyncExternalStore(subscribeToTouchInput, () => touchInput.matches)
+  return <ThemeDemo source={source} original={svg} touch={touch} />
+}
+
 flushSync(() => {
+  const themeExample = document.getElementById("theme-example")
+  if (themeExample) createRoot(themeExample).render(<SiteThemeDemo />)
   for (const comparison of comparisons) {
     const mount = document.getElementById(`${comparison.id}-examples`)
     if (mount) createRoot(mount).render(<ComparisonExamples {...comparison} />)

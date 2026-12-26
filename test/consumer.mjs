@@ -85,15 +85,27 @@ console.log("Core imports without browser globals, React, or renderers")
     "typescript@7.0.2",
     "vite@8.3.8",
   ])
+  assert.deepEqual(
+    JSON.parse(run("npm", ["query", "#mermaid"])),
+    [],
+    "Mermaid must not be installed",
+  )
   await writeFile(
     join(directory, "examples.tsx"),
     await readFile(join(packageRoot, "test/examples.tsx"), "utf8"),
+  )
+  await writeFile(
+    join(directory, "invalid-theme.ts"),
+    `
+import type { DiagramViewerProps } from "@narumitw/diagram-viewer"
+// @ts-expect-error Only the four supported themes are valid.
+const unsupported: DiagramViewerProps["theme"] = "sepia"
+`,
   )
   run(process.execPath, [
     "node_modules/typescript/bin/tsc",
     "--noEmit",
     "--strict",
-    "--skipLibCheck",
     "--module",
     "NodeNext",
     "--target",
@@ -101,6 +113,7 @@ console.log("Core imports without browser globals, React, or renderers")
     "--jsx",
     "react-jsx",
     "examples.tsx",
+    "invalid-theme.ts",
   ])
   await writeFile(
     join(directory, "index.html"),
@@ -108,7 +121,27 @@ console.log("Core imports without browser globals, React, or renderers")
   )
   await writeFile(
     join(directory, "main.tsx"),
-    `import React from "react"; import {createRoot} from "react-dom/client"; import {DefaultExample, ComposedExample, HostMountExample, ClassicExample} from "./examples"; createRoot(document.getElementById("root")!).render(<><DefaultExample/><ComposedExample/><HostMountExample/><ClassicExample/></>);`,
+    `
+import { createRoot } from "react-dom/client"
+import {
+  ClassicExample, ComposedExample, DefaultExample, FrameThemeExample, HostMountExample, prepareFlowchart,
+} from "./examples"
+
+const readingSvg = \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60">
+  <rect x="1" y="1" width="118" height="58" rx="29" fill="#d9ede0" stroke="#689580"/>
+  <text x="60" y="37" text-anchor="middle" fill="#1f4836" font-size="22">Cache</text>
+</svg>\`
+const flowchart = await prepareFlowchart("reading", async (config, source) => {
+  if (config.themeVariables.background !== "#f6f9f4" || !source.endsWith("class cache ndv-emphasis")) {
+    throw new Error("No pre-rendered SVG for this theme and source")
+  }
+  return readingSvg
+})
+createRoot(document.getElementById("root")!).render(<>
+  <DefaultExample/><ComposedExample/><HostMountExample/><ClassicExample/>
+  <FrameThemeExample/>{flowchart}
+</>)
+`,
   )
   // The examples use the automatic JSX transform, without a React namespace import.
   await writeFile(
@@ -147,6 +180,22 @@ console.log("Core imports without browser globals, React, or renderers")
   await page.goto(baseURL)
   const viewer = page.locator(".ndv-root").first()
   assert.match((await viewer.getAttribute("class")) ?? "", /\bndv-canvas\b.*\bndv-floating\b/)
+  assert.equal(await viewer.getAttribute("data-ndv-theme"), null)
+
+  const frame = page.locator('.ndv-root[data-ndv-theme="gallery"]')
+  assert.equal(await frame.locator(".ndv-stage svg text").textContent(), "Trusted SVG")
+  const reading = page.locator('.ndv-root[data-ndv-theme="reading"]')
+  assert.equal(
+    await reading.evaluate((root) => getComputedStyle(root).backgroundColor),
+    "rgb(246, 249, 244)",
+  )
+  assert.equal(await reading.locator(".ndv-stage rect").getAttribute("fill"), "#d9ede0")
+  await reading.getByRole("button", { name: "Show source" }).click()
+  assert.equal(
+    await reading.getByLabel("Diagram source").textContent(),
+    "flowchart LR\n  cache[Cache]",
+  )
+
   const overview = viewer.getByRole("button", { name: "Overview" })
   await overview.waitFor()
   assert.equal(await overview.getAttribute("aria-expanded"), "false")
@@ -169,7 +218,7 @@ console.log("Core imports without browser globals, React, or renderers")
   assert.equal(await host.locator(".ndv-stage svg").count(), 1)
   assert.deepEqual(errors, [])
   console.log(
-    "Packed consumer: core import, inventory, declarations, examples, Vite build, CSS, and Chromium interactions passed",
+    "Packed consumer: core import, inventory, declarations, examples, Vite build, CSS, themes without Mermaid, and Chromium interactions passed",
   )
 } finally {
   await browser?.close()

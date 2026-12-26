@@ -3,6 +3,7 @@
   --ndv-foreground: #202124;
   --ndv-border: #d5d7da;
   --ndv-control: #eef0f3;
+  --_ndv-accent: var(--ndv-focus, #1463d6);
   box-sizing: border-box;
   margin-block: 1.5rem;
   border: 1px solid var(--ndv-border);
@@ -10,6 +11,51 @@
   background: var(--ndv-background);
   color: var(--ndv-foreground);
   font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Keep theme defaults at class specificity so hosts can still override the palette. */
+.ndv-root:where([data-ndv-theme]) {
+  --_ndv-target: max(44px, 2.75rem);
+  --ndv-control: transparent;
+  /* Without a host override, the frame and the live graphic use different ink. */
+  --ndv-foreground: initial;
+  color: var(--ndv-foreground, var(--_ndv-ink));
+}
+
+.ndv-root:where([data-ndv-theme="minimal"]) {
+  --_ndv-ink: #222a32;
+  --ndv-border: #dfe3e7;
+  --_ndv-accent: var(--ndv-focus, #245bbb);
+  --_ndv-radius: 8px;
+  border-radius: var(--ndv-radius, 16px);
+  box-shadow: 0 2px 5px #1f375205;
+}
+
+.ndv-root:where([data-ndv-theme="drafting"]) {
+  --ndv-background: #fcfdff;
+  --_ndv-ink: #24425b;
+  --ndv-border: #adc0cf;
+  --_ndv-accent: var(--ndv-focus, #075fba);
+  --_ndv-radius: 0px;
+  border-radius: var(--ndv-radius, 0px);
+}
+
+.ndv-root:where([data-ndv-theme="gallery"]) {
+  --ndv-background: #fcfaf5;
+  --_ndv-ink: #2c2926;
+  --ndv-border: #dcd7ce;
+  --_ndv-accent: var(--ndv-focus, #943d20);
+  --_ndv-radius: 1px;
+  border-radius: var(--ndv-radius, 2px);
+}
+
+.ndv-root:where([data-ndv-theme="reading"]) {
+  --ndv-background: #f6f9f4;
+  --_ndv-ink: #233731;
+  --ndv-border: #d4dfd9;
+  --_ndv-accent: var(--ndv-focus, #276448);
+  --_ndv-radius: 12px;
+  border-radius: var(--ndv-radius, 20px);
 }
 
 .ndv-root *,
@@ -80,7 +126,7 @@
 }
 
 .ndv-root :focus-visible {
-  outline: 2px solid var(--ndv-focus, #1463d6);
+  outline: 2px solid var(--ndv-focus, var(--_ndv-accent));
   outline-offset: 2px;
 }
 
@@ -153,7 +199,7 @@
   width: var(--ndv-region-width);
   height: var(--ndv-region-height);
   box-sizing: border-box;
-  border: 2px solid var(--ndv-focus, #1463d6);
+  border: 2px solid var(--ndv-focus, var(--_ndv-accent));
   border-radius: 4px;
   pointer-events: none;
 }
@@ -191,7 +237,6 @@
 
 /* Opt-in layouts keep the live viewport in the same slot as the default viewer. */
 .ndv-viewer-alt {
-  --_ndv-accent: var(--ndv-focus, #1463d6);
   --_ndv-overview-fill: color-mix(in srgb, var(--_ndv-accent) 16%, transparent);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -288,7 +333,7 @@
   flex: none;
 }
 
-.ndv-viewer-alt.ndv-canvas {
+.ndv-viewer-alt.ndv-canvas:where(:not([data-ndv-theme])) {
   background-image: radial-gradient(
     circle,
     color-mix(in srgb, var(--ndv-foreground) 18%, transparent) 1px,
@@ -481,6 +526,290 @@
 
   .ndv-viewer-alt .ndv-overview-image {
     grid-area: auto;
+  }
+}
+
+@scope (.ndv-root[data-ndv-theme]) to (.ndv-root, .ndv-stage) {
+  :scope > .ndv-viewport {
+    color: var(--ndv-foreground, #202124);
+  }
+
+  :scope :is(.ndv-toolbar, .ndv-pan-hint, .ndv-overview, .ndv-status) {
+    font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  :scope > :is(.ndv-viewport, .ndv-source):focus-visible {
+    outline-offset: -3px;
+  }
+
+  :scope > .ndv-source {
+    padding: clamp(0.875rem, 3cqi, 1.75rem);
+    line-height: 1.6;
+  }
+
+  :scope .ndv-tooltip {
+    border-radius: var(--ndv-radius, max(3px, var(--_ndv-radius)));
+    background: var(--ndv-foreground, var(--_ndv-ink));
+    line-height: 1.42;
+  }
+
+  :scope .ndv-control {
+    min-inline-size: var(--_ndv-target);
+    min-block-size: var(--_ndv-target);
+    border-radius: var(--ndv-radius, var(--_ndv-radius));
+  }
+
+  :scope .ndv-control > svg[aria-hidden] {
+    width: 18px;
+    height: 18px;
+  }
+
+  .ndv-control:where(:enabled:not([aria-disabled="true"])):is(:hover, :focus-visible),
+  :scope .ndv-control:is([aria-expanded="true"], [aria-pressed="true"]) {
+    background: color-mix(in srgb, var(--_ndv-accent) 10%, var(--ndv-background));
+    color: var(--_ndv-accent);
+  }
+
+  :scope .ndv-overview:not([hidden]) {
+    border-radius: var(--ndv-radius, var(--_ndv-radius));
+    box-shadow: none;
+  }
+
+  :scope .ndv-overview-image {
+    background: var(--ndv-background);
+  }
+
+  :scope .ndv-viewer-heading strong {
+    font-size: clamp(1rem, 3cqi, 1.1875rem);
+    line-height: 1.28;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .ndv-viewer-heading small,
+  .ndv-pan-hint {
+    color: color-mix(in srgb, currentColor 78%, var(--ndv-background));
+  }
+
+  :scope.ndv-canvas > :is(.ndv-grouped-toolbar, .ndv-canvas-controls) {
+    gap: 0.625rem;
+    min-block-size: 5rem;
+    padding: 0.8125rem clamp(0.625rem, 3cqi, 1.625rem);
+    border: 0;
+    background: transparent;
+  }
+
+  :scope.ndv-canvas .ndv-canvas-controls .ndv-pan-hint {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  :scope .ndv-control-group,
+  :scope.ndv-canvas .ndv-canvas-controls .ndv-camera {
+    gap: 0;
+    border: 0;
+    border-radius: var(--ndv-radius, var(--_ndv-radius));
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  :scope .ndv-toolbar output {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  :scope[data-ndv-theme="minimal"] .ndv-canvas-controls .ndv-camera {
+    border: 1px solid var(--ndv-border);
+    border-radius: var(--ndv-radius, 1.75rem);
+    padding: 4px 7px;
+    background: var(--ndv-background);
+    box-shadow:
+      0 2px 4px #122f4706,
+      0 6px 17px -4px #122f4717;
+  }
+
+  :scope[data-ndv-theme="minimal"] .ndv-camera .ndv-control:not(.ndv-labeled-button) {
+    border-radius: var(--ndv-radius, 50%);
+  }
+
+  :scope:where([data-ndv-theme="minimal"], [data-ndv-theme="gallery"])
+    .ndv-control-group
+    + .ndv-control-group {
+    border-inline-start: 1px solid var(--ndv-border);
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    padding-inline-start: 0.625rem;
+  }
+
+  :scope[data-ndv-theme="drafting"] {
+    & > .ndv-viewport {
+      --_ndv-grid: #c9d8e24d;
+      --_ndv-major: #c1d3e052;
+      background:
+        linear-gradient(to right, var(--_ndv-major) 1px, transparent 1px) center / 120px 120px,
+        linear-gradient(var(--_ndv-major) 1px, transparent 1px) center / 120px 120px,
+        linear-gradient(to right, var(--_ndv-grid) 1px, transparent 1px) center / 24px 24px,
+        linear-gradient(var(--_ndv-grid) 1px, transparent 1px) center / 24px 24px;
+    }
+
+    & > .ndv-viewport::before {
+      content: "";
+      position: absolute;
+      inset: 11px;
+      border: 1px solid #728fa6;
+      mask:
+        linear-gradient(to right, black 10px, transparent 10px calc(100% - 10px), black 0),
+        linear-gradient(black 10px, transparent 10px calc(100% - 10px), black 0);
+      mask-composite: intersect;
+      pointer-events: none;
+    }
+
+    .ndv-viewer-heading,
+    .ndv-toolbar output {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+
+    .ndv-viewer-heading small {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .ndv-control-group,
+    .ndv-canvas-controls .ndv-camera {
+      border: 1px solid var(--ndv-border);
+    }
+
+    :is(.ndv-control-group, .ndv-camera) > :not(:first-child) {
+      border-inline-start: 1px solid var(--ndv-border);
+    }
+
+    .ndv-toolbar output {
+      display: grid;
+      place-items: center;
+      align-self: stretch;
+      color: var(--_ndv-accent);
+    }
+  }
+
+  :scope[data-ndv-theme="gallery"] {
+    & > :is(.ndv-grouped-toolbar, .ndv-canvas-controls) {
+      margin-inline: clamp(0.5rem, 3cqi, 2rem);
+      padding-inline: 0;
+    }
+
+    .ndv-viewer-heading {
+      padding-inline-start: 1.25rem;
+      background: linear-gradient(var(--_ndv-accent) 0 0) left top 0.35rem / 9px 9px no-repeat;
+    }
+
+    .ndv-viewer-heading strong,
+    .ndv-toolbar output {
+      font-family: Georgia, serif;
+      font-weight: 400;
+    }
+
+    .ndv-viewer-heading strong {
+      font-size: clamp(1.25rem, 4cqi, 1.75rem);
+      line-height: 1.04;
+    }
+
+    .ndv-viewer-heading small {
+      font-size: 0.6875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.155em;
+    }
+
+    .ndv-toolbar output {
+      font-size: 1.0625rem;
+    }
+  }
+
+  :scope:is([data-ndv-theme="gallery"], [data-ndv-theme="drafting"]) {
+    & > .ndv-grouped-toolbar {
+      border-block-end: 1px solid var(--ndv-border);
+    }
+
+    & > .ndv-canvas-controls {
+      border-block-start: 1px solid var(--ndv-border);
+    }
+  }
+
+  :scope[data-ndv-theme="reading"] {
+    & > :is(.ndv-toolbar, .ndv-canvas-controls) {
+      background: color-mix(in srgb, currentColor 4%, var(--ndv-background));
+    }
+
+    .ndv-control-group,
+    .ndv-canvas-controls .ndv-camera {
+      padding: 3px 5px;
+      gap: 2px;
+      background: var(--ndv-background);
+    }
+  }
+
+  @container ndv-viewer (inline-size >= 38rem) {
+    :scope:not([data-ndv-theme="gallery"]) .ndv-viewer-heading {
+      display: flex;
+      align-items: center;
+      gap: 0.8125rem;
+    }
+
+    :scope[data-ndv-theme="minimal"] .ndv-viewer-heading small {
+      padding-inline-start: 1rem;
+      background: radial-gradient(circle at 2px center, var(--ndv-border) 2px, transparent 2px);
+    }
+
+    :scope[data-ndv-theme="drafting"] .ndv-viewer-heading::before {
+      content: "";
+      flex: 0 0 21px;
+      height: 21px;
+      background:
+        linear-gradient(currentColor 0 0) center / 1px 100% no-repeat,
+        linear-gradient(currentColor 0 0) center / 100% 1px no-repeat,
+        radial-gradient(circle, transparent 5px, currentColor 5.5px 6px, transparent 6.5px);
+    }
+
+    :scope[data-ndv-theme="reading"] .ndv-viewer-heading small {
+      border-radius: var(--ndv-radius, 1rem);
+      padding: 5px 11px;
+      background: color-mix(in srgb, currentColor 8%, transparent);
+    }
+  }
+
+  @container ndv-viewer (inline-size < 38rem) {
+    :scope.ndv-canvas > .ndv-canvas-controls {
+      padding-inline: 0.25rem;
+      justify-content: center;
+    }
+
+    :scope .ndv-camera {
+      justify-content: center;
+    }
+  }
+
+  @container ndv-viewer (inline-size < max(344px, 21.5rem)) {
+    /* Keep the zoom trio together, then start a new row for the remaining icons. */
+    :scope.ndv-canvas .ndv-canvas-controls .ndv-camera:not(:has(.ndv-labeled-button)) {
+      max-inline-size: min(100%, 4 * var(--_ndv-target) + 6px);
+      border-radius: var(--ndv-radius, var(--_ndv-radius));
+      padding-inline: 0;
+      gap: 0;
+    }
+
+    :scope .ndv-camera output {
+      min-inline-size: calc(var(--_ndv-target) + 10px);
+    }
+
+    /* If there is no room below the second row, clear both rows. */
+    .ndv-camera .ndv-control-wrap:nth-child(n + 4) .ndv-tooltip[data-above] {
+      bottom: calc(100% + var(--_ndv-target));
+    }
   }
 }
 

@@ -80,6 +80,69 @@ Existing calls without `toolbar` now use the canvas layout. Select
 its original control order, without adding an Overview button. These options
 do not affect custom controls composed with `DiagramRoot`.
 
+### Choose a theme
+
+[Preview the themes](https://narumiruna.github.io/diagram-viewer/#themes).
+Set `theme` on `DiagramViewer` or `DiagramRoot` to style the frame and controls.
+The `DiagramTheme` values are `"minimal"`, `"drafting"`, `"gallery"`, and
+`"reading"`. Omit the prop for the default appearance. The viewer does not
+recolor an existing SVG or a `hostManaged` chart.
+
+```tsx
+<DiagramViewer theme="gallery" source={source} svg={svg} />
+```
+
+To match a **Mermaid flowchart** to the frame, use the same theme for both.
+`getMermaidFlowchartTheme(theme)` returns fresh renderer settings and a PNG
+background, not a renderer. Supply a host function that returns trusted or
+sanitized SVG. No Mermaid installation is needed for pre-rendered SVG.
+
+```tsx
+import {
+  type DiagramTheme, DiagramViewer, getMermaidFlowchartTheme,
+} from "@narumitw/diagram-viewer"
+
+type FlowchartConfig = ReturnType<typeof getMermaidFlowchartTheme>["config"]
+
+async function prepareFlowchart(
+  theme: DiagramTheme,
+  renderTrustedSvg: (config: FlowchartConfig, source: string) => Promise<string>,
+) {
+  const source = "flowchart LR\n  cache[Cache]"
+  const { config, background } = getMermaidFlowchartTheme(theme)
+  const svg = await renderTrustedSvg(config, `${source}\n  class cache ndv-emphasis`)
+  return <DiagramViewer source={source} theme={theme} svg={svg} background={background} />
+}
+```
+
+The site adds `class cache ndv-emphasis` only to the render copy to highlight
+**Cache**. Source and Copy keep the original text. No node is highlighted
+automatically. Explicit colors in `classDef`, `style`, and `linkStyle` take
+precedence over theme defaults.
+
+For a trusted, pre-rendered SVG, call
+`await prepareFlowchart("reading", async () => readingSvg)`.
+For live rendering, the host supplies Mermaid and its own SVG sanitizer:
+
+```tsx
+const viewer = await prepareFlowchart("reading", async (config, renderSource) => {
+  mermaid.initialize({ ...config, startOnLoad: false, securityLevel: "strict" })
+  const { svg } = await mermaid.render(`flow-${crypto.randomUUID()}`, renderSource)
+  return sanitizeSvg(svg)
+})
+```
+
+Serialize each `initialize` and `render` pair because Mermaid settings are
+global. Apply only the latest request's result. While waiting or on failure,
+keep the last successful `theme`, `svg`, and `background` together.
+
+The site and its tests use Mermaid **12.4.1**, pinned as a development
+dependency. The settings use its layered layout. In Chromium, CSS `d: path(...)`
+shapes arrow markers and `outline` draws the drafting theme's inner border on
+emphasized rectangles.
+Other SVG readers may differ. Keep the required styles in the sanitized SVG
+so Overview and downloads do not depend on page CSS.
+
 ## Compose controls
 
 Select and order actions through children, not a configuration array. This
@@ -350,8 +413,9 @@ npm run test:browser
 `npm run ci` lints, typechecks, builds, runs unit tests, and tests the npm tarball
 in a temporary app. The tarball test checks the package contents, imports the core
 without React or a DOM, typechecks consumer examples, builds a Vite app, and
-exercises it in Chromium. It does not publish to npm. Run
-`npm run test:package` to repeat the tarball test after `npm run build`.
+checks themed viewers in Chromium without Mermaid installed. It does not
+publish to npm. Run `npm run test:package` to repeat the tarball test after
+`npm run build`.
 
 Playwright tests use Wayland on WSL. The automated browser checks cover desktop
 Chromium, not other browsers, physical touch devices, or screen readers.

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test"
-import axe from "axe-core"
+import { checkAccessibility } from "./accessibility"
 
 function defaultCard(page: Page) {
   return page.locator(".default-viewer")
@@ -18,21 +18,6 @@ async function openFixture(page: Page, query = "") {
 
 async function transform(card: Locator) {
   return card.locator(".ndv-stage").evaluate((element) => getComputedStyle(element).transform)
-}
-
-async function checkAccessibility(page: Page, selector: string) {
-  await page.evaluate(axe.source)
-  const violations = await page.evaluate(async (scope) => {
-    const browserAxe = (window as unknown as { axe: typeof axe }).axe
-    const result = await browserAxe.run(scope, {
-      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] },
-    })
-    return result.violations.map(({ id, nodes }) => ({
-      id,
-      targets: nodes.map(({ target }) => target),
-    }))
-  }, selector)
-  expect(violations).toEqual([])
 }
 
 for (const kind of ["sequence", "class"]) {

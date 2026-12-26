@@ -23,6 +23,7 @@ import {
   initialDiagramState,
 } from "./core/index.js"
 import { useOverviewThumbnail, ViewerOverview } from "./overview.js"
+import type { DiagramTheme } from "./themes.js"
 
 export type {
   DiagramAction,
@@ -31,6 +32,7 @@ export type {
   DiagramRegion,
   DiagramState,
 } from "./core/index.js"
+export { type DiagramTheme, getMermaidFlowchartTheme } from "./themes.js"
 
 type ViewerController = ReturnType<typeof createDiagramControllerWithGeometry>
 
@@ -57,6 +59,8 @@ function useDiagramContext() {
 
 export interface DiagramRootProps extends DiagramOptions {
   children: ReactNode
+  /** Styles the frame only. The host owns the diagram and its colors. */
+  theme?: DiagramTheme
   className?: string
   style?: CSSProperties
   graphicName?: string
@@ -69,6 +73,7 @@ export interface DiagramRootProps extends DiagramOptions {
 
 export function DiagramRoot({
   children,
+  theme,
   className,
   style,
   graphicName = "diagram",
@@ -130,6 +135,7 @@ export function DiagramRoot({
         ref={root}
         className={`ndv-root diagram-card${state.fallback ? " diagram-expanded" : ""}${className ? ` ${className}` : ""}`}
         style={style}
+        data-ndv-theme={theme}
         aria-busy={options.ready === false || options.refreshing === true}
         role={state.fallback ? "dialog" : undefined}
         aria-modal={state.fallback ? true : undefined}
@@ -252,7 +258,7 @@ function ControlButton({
     if (!tip || !wrapper || !view || !visible || !label) return
 
     const document = view.document
-    const preferAbove = wrapper.closest(".ndv-camera") !== null
+    const camera = wrapper.closest(".ndv-camera")
     const place = () => {
       const { left, top, bottom } = wrapper.getBoundingClientRect()
       const { width, height } = tip.getBoundingClientRect()
@@ -261,7 +267,16 @@ function ControlButton({
       const below = document.documentElement.clientHeight - bottom
       const x = Math.max(edge, Math.min(left, right - width))
       tip.style.left = `${x - left}px`
-      tip.toggleAttribute("data-above", preferAbove ? top >= height : below < height && top > below)
+      // Keep the pointer path to the tooltip clear of the other row of controls.
+      const first = camera?.firstElementChild
+      const wrapped =
+        first &&
+        camera.closest(".ndv-root")?.hasAttribute("data-ndv-theme") &&
+        top >= first.getBoundingClientRect().bottom
+      tip.toggleAttribute(
+        "data-above",
+        camera && !wrapped ? top >= height : below < height && top > below,
+      )
     }
     const dismiss = (event: KeyboardEvent) => {
       if (event.key === "Escape") setDismissed(true)

@@ -19,6 +19,8 @@ import { classSource, classSvg, sequenceSource, sequenceSvg } from "./fixtures"
 const params = new URLSearchParams(location.search)
 const dark = params.get("theme") === "dark"
 const initialClass = params.get("kind") === "class"
+const frames = ["minimal", "drafting", "gallery", "reading"] as const
+const initialFrame = frames.find((name) => name === params.get("frame"))
 
 // Only the public package stylesheet is loaded. Hosts can supply CSS variables
 // without a theme provider or app stylesheet.
@@ -29,6 +31,11 @@ const theme = {
   "--ndv-control": dark ? "#33465d" : "#eef0f3",
   "--ndv-focus": dark ? "#9dc5ff" : "#1463d6",
 } as CSSProperties
+
+// A frame alone uses its own palette. An explicit light/dark host still overrides it.
+function hostStyle(frame: DiagramViewerProps["theme"]) {
+  return frame && !params.has("theme") ? undefined : theme
+}
 
 function AppZoomButton() {
   const binding = useDiagramAction("zoomIn")
@@ -128,7 +135,8 @@ function LiveChart() {
         ready={ready}
         renderError={error}
         contentVersion={version}
-        style={theme}
+        theme={initialFrame}
+        style={hostStyle(initialFrame)}
         className="live-viewer"
         graphicName="amount chart"
         typeLabel="chart"
@@ -196,6 +204,7 @@ function SlideDeck() {
 }
 
 function PresetFixture() {
+  const [frame, setFrame] = useState(initialFrame)
   const requestedToolbar = params.get("toolbar")
   const [toolbar, setToolbar] = useState<DiagramViewerProps["toolbar"]>(
     requestedToolbar === "classic" ||
@@ -231,7 +240,8 @@ function PresetFixture() {
     ready,
     renderError: failed ? "Could not render the diagram." : undefined,
     retryRender: () => setFailed(false),
-    style: theme,
+    theme: frame,
+    style: hostStyle(frame),
     className: "preset-viewer",
     graphicName: "document diagram",
     typeLabel: "sequence diagram",
@@ -257,6 +267,12 @@ function PresetFixture() {
           Use {name} toolbar
         </button>
       ))}
+      {params.has("frame") &&
+        [...frames, undefined].map((name) => (
+          <button type="button" key={name ?? "default"} onClick={() => setFrame(name)}>
+            Use {name ?? "default"} frame
+          </button>
+        ))}
       <div style={{ width: narrow ? "min(100%, 360px)" : undefined }}>
         {mounted && <DiagramViewer {...props} />}
         {params.has("compare") && (
@@ -306,9 +322,10 @@ function App() {
             <DiagramRoot
               source={source}
               svg={svg}
+              theme={initialFrame}
               style={
                 {
-                  ...theme,
+                  ...hostStyle(initialFrame),
                   "--ndv-radius": "14px",
                   "--ndv-control": dark ? "#235847" : "#d8f4e7",
                 } as CSSProperties
@@ -336,6 +353,14 @@ function App() {
               <DiagramViewport />
               <DiagramSource />
               <DiagramStatus />
+              {params.has("nested") && (
+                <DiagramViewer
+                  source={source}
+                  svg={svg}
+                  toolbar="classic"
+                  className="nested-viewer"
+                />
+              )}
             </DiagramRoot>
           </section>
           <LiveChart />
