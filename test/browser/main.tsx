@@ -203,6 +203,14 @@ function SlideDeck() {
   )
 }
 
+const hostInk = `<svg viewBox="0 0 100 60">
+  <path d="M5 10H95" stroke="currentColor"/>
+  <path d="M5 20H95" style="stroke:var(--ndv-foreground)"/>
+  <path d="M5 30H95" style="stroke:var(--ndv-background)"/>
+  <path d="M5 40H95" style="stroke:var(--ndv-border)"/>
+  <path d="M5 50H95" style="stroke:var(--ndv-control)"/>
+</svg>`
+
 function PresetFixture() {
   const [frame, setFrame] = useState(initialFrame)
   const requestedToolbar = params.get("toolbar")
@@ -236,12 +244,12 @@ function PresetFixture() {
     buttonDisplay: display === "icon" || display === "icon-and-text" ? display : undefined,
     overview: params.has("noOverview") ? false : params.has("overview") || undefined,
     source,
-    svg,
+    svg: params.has("hostInk") ? hostInk : svg,
     ready,
     renderError: failed ? "Could not render the diagram." : undefined,
     retryRender: () => setFailed(false),
     theme: frame,
-    style: hostStyle(frame),
+    style: params.has("hostInk") ? { color: "#b00020" } : hostStyle(frame),
     className: "preset-viewer",
     graphicName: "document diagram",
     typeLabel: "sequence diagram",

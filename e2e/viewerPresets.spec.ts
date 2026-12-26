@@ -114,6 +114,27 @@ const frameColors = {
   reading: "rgb(246, 249, 244)",
 }
 
+test("switching frames preserves SVG strokes that inherit host colors and variables", async ({
+  page,
+}) => {
+  const viewer = await openPreset(page, "&frame=default&hostInk")
+  await expectReady(viewer)
+  const paths = viewer.locator(".ndv-stage svg > path")
+  await expect(paths).toHaveCount(5)
+  for (const name of ["default", ...Object.keys(frameColors), "default"]) {
+    await clickHost(page, `Use ${name} frame`)
+    expect(
+      await paths.evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).stroke)),
+    ).toEqual([
+      "rgb(176, 0, 32)",
+      "rgb(32, 33, 36)",
+      "rgb(255, 255, 255)",
+      "rgb(213, 215, 218)",
+      "rgb(238, 240, 243)",
+    ])
+  }
+})
+
 test("switching frames preserves the live graphic, camera and open Overview", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   const viewer = await openPreset(page, "&frame=default")
