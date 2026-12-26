@@ -1,5 +1,11 @@
 # @narumitw/diagram-viewer
 
+## 0.6.0
+
+### Minor Changes
+
+- [#31](https://github.com/narumiruna/diagram-viewer/pull/31) [`c4563b8`](https://github.com/narumiruna/diagram-viewer/commit/c4563b857cb7de6bf655b72c4e73756372ee0488) Thanks [@narumiruna](https://github.com/narumiruna)! - Add opt-in `minimal`, `drafting`, `gallery`, and `reading` themes for `DiagramViewer` and `DiagramRoot`. Use `getMermaidFlowchartTheme` for matching host-rendered Mermaid flowcharts and PNG backgrounds. No Mermaid dependency is required.
+
 ## 0.5.0
 
 ### Minor Changes
